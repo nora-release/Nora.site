@@ -36,7 +36,7 @@ export default defineConfig({
       { text: "CLI", link: "/cli/", activeMatch: "/cli/" },
       { text: "Home", link: `${site}/`, target: "_self", rel: "", noIcon: true },
     ],
-    socialLinks: [{ icon: "github", link: "https://github.com/nora-release/release" }],
+    socialLinks: [{ icon: "github", link: "https://github.com/nora-release/Nora.release" }],
     sidebar: {
       "/guide/": [
         {

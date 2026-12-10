@@ -122,7 +122,7 @@ export const siteCopy = {
       issueLink: "Open GitHub Issue",
       promote: "Promote to GitHub Issue",
       promoteComplete: "Promoted to GitHub Issue",
-      promoteHint: "Admins can promote confirmed feedback to nora-release/nora.",
+      promoteHint: "Admins can promote confirmed feedback to nora-release/Nora.app.",
       promoting: "Promoting...",
     },
     empty: {

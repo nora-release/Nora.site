@@ -1,17 +1,17 @@
 const channels = {
   release: {
-    appcastUrl: "https://github.com/nora-release/release/releases/latest/download/appcast.xml",
-    fallbackUrl: "https://github.com/nora-release/release/releases/latest",
-    latestDownloadBaseUrl: "https://github.com/nora-release/release/releases/latest/download/",
-    latestReleaseApiUrl: "https://api.github.com/repos/nora-release/release/releases/latest",
-    latestTextUrl: "https://github.com/nora-release/release/releases/latest/download/latest.txt"
+    appcastUrl: "https://github.com/nora-release/Nora.release/releases/latest/download/appcast.xml",
+    fallbackUrl: "https://github.com/nora-release/Nora.release/releases/latest",
+    latestDownloadBaseUrl: "https://github.com/nora-release/Nora.release/releases/latest/download/",
+    latestReleaseApiUrl: "https://api.github.com/repos/nora-release/Nora.release/releases/latest",
+    latestTextUrl: "https://github.com/nora-release/Nora.release/releases/latest/download/latest.txt"
   },
   nightly: {
-    appcastUrl: "https://github.com/nora-release/release/releases/latest/download/appcast.xml",
-    fallbackUrl: "https://github.com/nora-release/release/releases/latest",
-    latestDownloadBaseUrl: "https://github.com/nora-release/release/releases/latest/download/",
-    latestReleaseApiUrl: "https://api.github.com/repos/nora-release/release/releases/latest",
-    latestTextUrl: "https://github.com/nora-release/release/releases/latest/download/latest.txt"
+    appcastUrl: "https://github.com/nora-release/Nora.release/releases/latest/download/appcast.xml",
+    fallbackUrl: "https://github.com/nora-release/Nora.release/releases/latest",
+    latestDownloadBaseUrl: "https://github.com/nora-release/Nora.release/releases/latest/download/",
+    latestReleaseApiUrl: "https://api.github.com/repos/nora-release/Nora.release/releases/latest",
+    latestTextUrl: "https://github.com/nora-release/Nora.release/releases/latest/download/latest.txt"
   }
 } as const;
 
@@ -47,8 +47,10 @@ const validateDmgUrl = (url?: string | null) => {
 
   try {
     const parsedUrl = new URL(url);
-    const isReleaseDownload = parsedUrl.pathname.startsWith("/nora-release/release/releases/download/");
-    const isLatestDownload = parsedUrl.pathname.startsWith("/nora-release/release/releases/latest/download/");
+    // Appcasts published before the repository was renamed still link to nora-release/release.
+    const path = parsedUrl.pathname.replace(/^\/nora-release\/release\//, "/nora-release/Nora.release/");
+    const isReleaseDownload = path.startsWith("/nora-release/Nora.release/releases/download/");
+    const isLatestDownload = path.startsWith("/nora-release/Nora.release/releases/latest/download/");
 
     if (
       parsedUrl.hostname !== "github.com" ||

@@ -335,7 +335,7 @@ function base64ToBytes(value: string): Uint8Array {
 function getIssueRepo(locals?: unknown): string {
   const env = getRuntimeEnv(locals);
 
-  return getFirstEnvValue(env, ["FEEDBACK_GITHUB_REPO", "NORA_FEEDBACK_GITHUB_REPO", "GITHUB_ISSUE_REPO"]) || "nora-release/nora";
+  return getFirstEnvValue(env, ["FEEDBACK_GITHUB_REPO", "NORA_FEEDBACK_GITHUB_REPO", "GITHUB_ISSUE_REPO"]) || "nora-release/Nora.app";
 }
 
 function getIssueToken(locals: unknown): string {

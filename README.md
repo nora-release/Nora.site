@@ -80,7 +80,7 @@ Optional environment variables:
 
 - `FEEDBACK_ADMIN_GITHUB_IDS`: comma-separated GitHub account ids that can promote feedback to GitHub Issues.
 - `FEEDBACK_ADMIN_GITHUB_LOGINS`: comma-separated GitHub usernames that can promote feedback to GitHub Issues.
-- `FEEDBACK_GITHUB_REPO`: target repo for promoted issues, defaults to `nora-release/nora`.
+- `FEEDBACK_GITHUB_REPO`: target repo for promoted issues, defaults to `nora-release/Nora.app`.
 - `FEEDBACK_GITHUB_TOKEN`: token used to create GitHub Issues and imported feedback comments.
 - `FEEDBACK_GITHUB_WEBHOOK_SECRET`: secret used to verify GitHub Issue webhooks.
 - `FEEDBACK_ATTACHMENT_GITHUB_TOKEN`: token used to upload feedback attachments.
