@@ -30,7 +30,16 @@ export default defineConfig({
     }
   },
 
+  // On Vercel, images go through Vercel's own optimizer: Astro's /_image
+  // function answers 500 there. Its sizes must list every width a page asks
+  // for, or the width is dropped from the srcset.
   adapter: process.env.VERCEL
-    ? vercel()
+    ? vercel({
+        imageService: true,
+        imagesConfig: {
+          sizes: [640, 720, 750, 828, 1080, 1200, 1800, 1920, 2048, 2880, 3840],
+          formats: ["image/avif", "image/webp"]
+        }
+      })
     : node({ mode: "standalone" })
 });
