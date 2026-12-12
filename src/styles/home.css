@@ -1,0 +1,301 @@
+/* The homepage has its own palette. Keep document and feedback pages independent. */
+@layer components {
+  .n-home {
+    --home-serif: "EB Garamond", Georgia, serif;
+    --home-sans: var(--font-sans);
+    --paper: light-dark(#f9fbfe, #0c1827);
+    --ink: light-dark(#152d49, #f1f7ff);
+    --ink-soft: light-dark(#3e5670, #c4d5e7);
+    --muted-foreground: light-dark(#526982, #a0b7d0);
+    --rule: light-dark(#d5e1ec, #2c4057);
+    --accent-ink: light-dark(#2269a8, #89c7ff);
+    --home-sky: light-dark(#e3effb, #132b44);
+    --home-space: clamp(4.5rem, 8vw, 9rem);
+    font-family: var(--home-sans);
+    letter-spacing: -0.01em;
+  }
+
+  .home-wrap {
+    width: min(80.6%, 80rem);
+    margin-inline: auto;
+  }
+
+  @media (max-width: 64rem) {
+    .home-wrap {
+      width: calc(100% - clamp(2.5rem, 9vw, 5rem));
+    }
+  }
+
+  .home-section {
+    padding-block: var(--home-space);
+    scroll-margin-block-start: 3rem;
+  }
+
+  .n-home :is(a, button, summary):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 5px;
+  }
+
+  .home-title {
+    color: var(--ink);
+    font: 400 clamp(2.75rem, 4.8vw, 5rem)/1.02 var(--home-serif);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .home-title span {
+    color: var(--accent-ink);
+  }
+
+  .home-head {
+    display: grid;
+    grid-template-columns: 1fr 0.92fr;
+    align-items: end;
+    gap: 8%;
+  }
+
+  .home-intro {
+    font-size: clamp(1.05rem, 1.3vw, 1.25rem);
+    line-height: 1.58;
+    color: var(--ink-soft);
+    max-width: 30em;
+    text-wrap: pretty;
+  }
+
+  .home-link {
+    display: inline-flex;
+    gap: 0.55em;
+    align-items: center;
+    color: var(--accent-ink);
+    font-size: clamp(0.97rem, 1.13vw, 1.1rem);
+    font-weight: 500;
+    margin-top: 1.2em;
+  }
+
+  .home-link svg {
+    transition: translate 180ms;
+  }
+
+  .home-link:hover svg {
+    translate: 0.2em -0.2em;
+  }
+
+  @media (max-width: 48rem) {
+    .home-head {
+      grid-template-columns: 1fr;
+      gap: 1.4rem;
+    }
+    .home-title {
+      font-size: clamp(2.4rem, 9.6vw, 3.5rem);
+      max-width: 13em;
+    }
+  }
+}
+
+@layer components {
+  .app-preview {
+    position: relative;
+    max-width: 72rem;
+    margin-top: clamp(3rem, 8svh, 6.5rem);
+    border-radius: clamp(4px, 0.56vw, 10px);
+    box-shadow: 0 1px 2px #12396720, 0 12px 32px -10px #12396730, 0 42px 100px -25px #0c366446;
+  }
+
+  .app-preview button {
+    position: absolute;
+    inset: 0;
+    cursor: zoom-in;
+    border-radius: inherit;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .app-preview {
+        animation: reveal-window linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 80%;
+      }
+    }
+  }
+
+  @keyframes reveal-window {
+    from { transform: perspective(140rem) rotateX(9deg) translateY(2rem) scale(0.93); }
+    to { transform: none; }
+  }
+
+  .app-preview button span, .app-zoom button {
+    display: grid;
+    place-items: center;
+    height: 2.5rem;
+    width: 2.5rem;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 3px 12px #11243926;
+    transition: scale 180ms;
+  }
+
+  .app-preview button span {
+    position: absolute;
+    bottom: 1.25rem;
+    right: 1.25rem;
+  }
+
+  .app-preview button:hover span, .app-zoom button:hover {
+    scale: 1.08;
+  }
+
+  .n-home:has(.app-zoom[open]) {
+    overflow: hidden;
+  }
+
+  .app-zoom {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(96vw, 155svh);
+    max-width: none;
+    background: none;
+    border-radius: 0.6rem;
+    overscroll-behavior: contain;
+  }
+
+  .app-zoom::backdrop {
+    background: rgb(5 21 42 / 78%);
+    backdrop-filter: blur(14px);
+  }
+
+  .app-zoom button {
+    position: fixed;
+    top: max(1rem, env(safe-area-inset-top));
+    right: 1rem;
+    cursor: pointer;
+  }
+
+  .app-zoom-image {
+    overflow: auto;
+  }
+
+  .app-zoom img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-width: min(75rem, 141svh);
+    height: auto;
+    aspect-ratio: 2880 / 1598;
+  }
+
+  @media (max-width: 48rem), (max-height: 32rem) {
+    .app-zoom-image {
+      max-height: calc(100svh - 8rem);
+    }
+    .app-zoom img {
+      min-width: min(120rem, 560vw);
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .app-preview button span {
+      bottom: 0.45rem;
+      right: 0.45rem;
+      height: 2rem;
+      width: 2rem;
+    }
+    .app-preview button svg {
+      width: 1rem;
+    }
+  }
+}
+
+@layer components {
+  #extend {
+    text-align: center;
+  }
+
+  #extend .home-head {
+    display: block;
+  }
+
+  #extend .home-title {
+    margin-inline: auto;
+  }
+
+  #extend .home-intro {
+    max-width: 34em;
+    margin: 1.35rem auto 0;
+    text-wrap: balance;
+  }
+
+  #faq {
+    display: grid;
+    grid-template-columns: 0.8fr 1.35fr;
+    gap: 8%;
+    border-top: 1px solid var(--rule);
+  }
+
+  #faq .home-title {
+    max-width: 8em;
+  }
+
+  .home-questions details {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .home-questions summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    cursor: pointer;
+    padding-block: 1.35rem;
+    list-style: none;
+    font-size: clamp(1.05rem, 1.4vw, 1.35rem);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.018em;
+  }
+
+  .home-questions details:first-child summary {
+    padding-top: 0.3rem;
+  }
+
+  .home-questions summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .home-questions summary svg {
+    margin-right: 5px;
+    flex: none;
+    color: var(--accent-ink);
+    transition: rotate 180ms;
+  }
+
+  .home-questions summary:hover, .home-questions details[open] summary {
+    color: var(--accent-ink);
+  }
+
+  .home-questions details[open] svg {
+    rotate: 45deg;
+  }
+
+  .home-questions p {
+    font-size: clamp(0.97rem, 1.15vw, 1.1rem);
+    line-height: 1.62;
+    text-wrap: pretty;
+    margin: -0.3rem 2.5rem 1.55rem 0;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 48rem) {
+    #faq {
+      grid-template-columns: 1fr;
+      row-gap: 2.8rem;
+    }
+    #faq .home-title {
+      max-width: 24rem;
+    }
+    .home-questions p {
+      margin-right: 0.7rem;
+    }
+  }
+}

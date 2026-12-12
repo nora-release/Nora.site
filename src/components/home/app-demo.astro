@@ -1,0 +1,91 @@
+---
+import ThemedScreenshot from "./themed-screenshot.astro";
+
+interface Props {
+  step: number;
+}
+
+// Viewports into the same two full-resolution screenshots shown above the tour.
+// Both themes use the same 2880 × 1598 coordinate space.
+const details = [
+  { x: 0, y: 0, w: 479, h: 624, alt: "The Nora sidebar groups conversations under acme-web and design-system." },
+  { x: 942, y: 582, w: 895, h: 304, alt: "In tests/support/session.ts the fixed timeout is replaced by a wait for the session response." },
+  { x: 1910, y: 1410, w: 520, h: 188, alt: "The context ring, model and reasoning selector, and Send button in Nora’s composer." },
+];
+const { x, y, w, h, alt } = details[Astro.props.step];
+---
+
+<div
+  class="detail"
+  style={`aspect-ratio: ${w} / ${h}; --crop: ${100 * 2880 / w}%; --x: ${-100 * x / w}%; --y: ${-100 * y / h}%`}
+>
+  <ThemedScreenshot name="app" alt={alt} detail />
+  <button
+    hidden
+    type="button"
+    data-open-preview
+    data-focus-x={x / 2880}
+    data-focus-y={(y + h / 2) / 1598}
+    aria-haspopup="dialog"
+    aria-label="View this detail in the full Nora window"
+  ></button>
+</div>
+
+<style>
+  .detail {
+    position: absolute;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px #0c233817, 0 6px 18px -6px #10243945, 0 28px 70px -12px #1024395c;
+  }
+
+  .detail button {
+    position: absolute;
+    inset: 0;
+    cursor: zoom-in;
+  }
+
+  .detail button:focus-visible {
+    outline: 3px solid #79b7ff;
+    outline-offset: -4px;
+  }
+
+  .detail :global(img) {
+    position: absolute;
+    width: var(--crop);
+    top: var(--y);
+    left: var(--x);
+    max-width: none;
+    height: auto;
+  }
+
+  :global(#projects) .detail {
+    right: 0;
+    bottom: 0;
+    width: 53%;
+    border-top-left-radius: 3.25cqw;
+  }
+
+  :global(#changes) .detail {
+    right: 0;
+    top: 18%;
+    width: 91%;
+    border-radius: 2.25cqw 0 0 2.25cqw;
+  }
+
+  :global(#model) .detail {
+    left: 0;
+    top: 24%;
+    width: 74%;
+    border-radius: 0 2.25cqw 2.25cqw 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.story-art[data-active]) .detail {
+      animation: focus-detail 650ms cubic-bezier(.18,.72,.22,1);
+    }
+  }
+
+  @keyframes focus-detail {
+    from { translate: 0 1.5cqw; }
+  }
+</style>

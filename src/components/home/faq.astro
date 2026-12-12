@@ -1,4 +1,5 @@
 ---
+import { ArrowUpRight, Plus } from "lucide-react";
 import type { FAQCopy } from "../../lib/copy";
 
 interface Props {
@@ -6,23 +7,57 @@ interface Props {
 }
 
 const { copy } = Astro.props;
+const contours = Array.from({ length: 22 }, (_, i) => i);
 ---
 
-<section id="faq" class="scroll-mt-20 py-20 md:py-28">
-  <div class="n-wrap grid gap-10 lg:grid-cols-[1fr_2fr]">
-    <div>
-      <p class="n-eyebrow"><b>04</b> / {copy.eyebrow}</p>
-      <h2 class="n-h2 mt-4">{copy.title}</h2>
-    </div>
-    <div class="n-faq border-t border-dashed border-[var(--rule)]">
-      {
-        copy.items.map((item, index) => (
-          <details open={index === 0}>
-            <summary>{item.question}</summary>
-            <p>{item.answer}</p>
-          </details>
-        ))
-      }
-    </div>
+<section id="faq" class="home-wrap home-section">
+  <div>
+    <h2 class="home-title">{copy.title}</h2>
+    <a class="home-link" href="/support">Get support <ArrowUpRight size={18} aria-hidden="true" /></a>
+    <svg class="trail" aria-hidden="true" viewBox="0 0 320 175" fill="none">
+      <g stroke="currentColor" stroke-width="0.9">
+        {contours.map((i) => (
+          <path
+            opacity={0.78 - i / 30}
+            d={`M0 ${131 + i} Q34 ${128 + i * 1.5} 62 ${97 + i * 2.6}
+              T110 ${85 + i * 3} C131 ${84 + i * 3} 138 ${42 + i * 4} 160 ${42 + i * 5.8}
+              S192 ${75 + i * 4} 234 ${92 + i * 2.8} S276 ${139 + i} 319 ${137 + i}`}
+          />
+        ))}
+        <path d="M160 42V10" stroke-width="1.6" />
+      </g>
+      <path d="M161 10Q169 5 178 10T196 10L188 18 195 24Q187 29 178 24T161 24Z" fill="#e65946" />
+      <path class="route" d="M75 166C68 142 181 147 152 126S105 118 143 101S190 88 167 73 149 58 160 42"
+        stroke="#e65946" stroke-width="2.4" stroke-dasharray="3 6" stroke-linecap="round" />
+    </svg>
+  </div>
+  <div class="home-questions">
+    {copy.items.map((item, index) => (
+      <details open={index === 0}>
+        <summary>
+          {item.question}
+          <Plus size={20} strokeWidth={1.7} aria-hidden="true" />
+        </summary>
+        <p>{item.answer}</p>
+      </details>
+    ))}
   </div>
 </section>
+
+<style>
+  .trail {
+    color: var(--accent-ink);
+    width: min(86%, 20rem);
+    margin-top: 3.25rem;
+    mask-image: linear-gradient(90deg, transparent, black 19% 78%, transparent);
+  }
+  @media (max-width: 48rem) {
+    .trail { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #faq:hover .route { animation: climb 1s linear infinite; }
+  }
+  @keyframes climb {
+    to { stroke-dashoffset: -18; }
+  }
+</style>

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "../lib/auth-client";
 import type { HeaderCopy } from "../lib/copy";
@@ -16,6 +16,8 @@ type SessionUser = {
 type SiteHeaderProps = {
   copy: HeaderCopy;
   currentPath?: string;
+  /** Use the homepage navigation over the opening scene. */
+  overHero?: boolean;
 };
 
 function getUserInitials(user: SessionUser | null): string {
@@ -82,8 +84,9 @@ function UserAvatar({ user, className }: { user: SessionUser; className: string 
   );
 }
 
-export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
+export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [heroBackdrop, setHeroBackdrop] = useState<"sky" | "paper">();
   const [isLoginPending, setIsLoginPending] = useState(false);
   const { sessionUser, setSessionUser, isAuthLoading } = useSessionUser();
   const navLinks = [
@@ -93,6 +96,28 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
     { label: copy.nav.feedback, href: "/feedback", path: "/feedback" },
   ];
   const userLabel = sessionUser?.name || sessionUser?.email || "Nora";
+  const backdrop = overHero && isMobileMenuOpen ? "paper" : heroBackdrop;
+  const menuRow = overHero
+    ? "home-menu-row"
+    : "flex min-h-14 items-center justify-between border-t border-dashed border-[var(--rule)] py-4";
+
+  useEffect(() => {
+    if (!overHero) return;
+    const heroCopy = document.querySelector("[data-hero] .n-hero-copy");
+    if (!heroCopy) return;
+
+    // Blur the headline as it passes behind the links, then switch to
+    // the page palette before the white summit reaches the navigation.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) setHeroBackdrop("paper");
+        else setHeroBackdrop(entry.intersectionRatio < 1 ? "sky" : undefined);
+      },
+      { rootMargin: "-56px 0px 0px", threshold: [0, 1] },
+    );
+    observer.observe(heroCopy);
+    return () => observer.disconnect();
+  }, [overHero]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -103,13 +128,19 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setIsMobileMenuOpen(false);
     };
+    const desktop = overHero ? window.matchMedia("(min-width: 48rem)") : null;
+    const closeOnDesktop = () => {
+      if (desktop?.matches) setIsMobileMenuOpen(false);
+    };
+    desktop?.addEventListener("change", closeOnDesktop);
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      desktop?.removeEventListener("change", closeOnDesktop);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, overHero]);
 
   const signInWithGitHub = async () => {
     if (isLoginPending || sessionUser) return;
@@ -139,18 +170,33 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
   return (
     <>
       <nav
-        className="sticky top-0 z-[90] bg-[color-mix(in_oklab,var(--paper)_88%,transparent)] font-mono backdrop-blur"
+        className={`sticky top-0 z-[90] ${
+          overHero
+            ? (backdrop === "paper" ? "home-nav" : "home-nav n-nav-hero")
+            : "bg-[color-mix(in_oklab,var(--paper)_88%,transparent)] font-mono backdrop-blur"
+        }`}
+        data-backdrop={backdrop}
         aria-label={copy.primaryNavigationAria}
       >
-        <div className="n-wrap flex h-16 items-center justify-between gap-6">
-          <a href="/" className="flex items-center gap-2.5" aria-label={copy.homeAria}>
-            <img src="/icon-192.png" alt={copy.logoAlt} className="h-7 w-7" />
-            <span className="text-[0.95rem] font-semibold">
-              nora<span className="font-normal text-[var(--muted-foreground)]">.app</span>
-            </span>
+        <div className={`flex h-16 items-center justify-between ${
+          overHero ? "n-nav-hero-row md:grid md:grid-cols-[1fr_auto_1fr]" : "n-wrap gap-6"
+        }`}>
+          <a href="/" className="flex items-center gap-2.5 justify-self-start" aria-label={copy.homeAria}>
+            {overHero ? (
+              <span className="n-nav-wordmark">Nora</span>
+            ) : (
+              <>
+                <img src="/icon-192.png" alt={copy.logoAlt} className="h-7 w-7" />
+                <span className="text-[0.95rem] font-semibold">
+                  nora<span className="font-normal text-[var(--muted-foreground)]">.app</span>
+                </span>
+              </>
+            )}
           </a>
 
-          <div className="hidden flex-1 items-center justify-center gap-6 text-[0.82rem] text-[var(--ink-soft)] md:flex">
+          <div className={`hidden items-center justify-center md:flex ${
+            overHero ? "gap-[min(2.4vw,3rem)]" : "flex-1 gap-6 text-[0.82rem] text-[var(--ink-soft)]"
+          }`}>
             {navLinks.map((item) => {
               const isActive = currentPath === item.path;
 
@@ -158,18 +204,20 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
                 <a
                   key={item.label}
                   href={item.href}
-                  className={`transition-colors hover:text-[var(--ink)] ${isActive ? "text-[var(--accent-ink)]" : ""}`}
+                  className={overHero
+                    ? "transition-opacity hover:opacity-75"
+                    : `transition-colors hover:text-[var(--ink)] ${isActive ? "text-[var(--accent-ink)]" : ""}`}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  <span className="text-[var(--muted-foreground)]">/ </span>
+                  {!overHero && <span className="text-[var(--muted-foreground)]">/ </span>}
                   {item.label}
                 </a>
               );
             })}
           </div>
 
-          <div className="hidden items-center gap-4 md:flex">
-            <ThemeToggle label={copy.themeAria} />
+          <div className={`hidden items-center md:flex ${overHero ? "justify-self-end gap-[0.5em] [&_svg]:size-[1em]" : "gap-4"}`}>
+            {(!overHero || !isMobileMenuOpen) && <ThemeToggle label={copy.themeAria} />}
 
             {sessionUser ? (
               <button
@@ -190,13 +238,17 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
                 type="button"
                 onClick={handleAuthAction}
                 disabled={isAuthLoading || isLoginPending}
-                className="text-[0.82rem] text-[var(--ink-soft)] hover:text-[var(--ink)] disabled:opacity-60"
+                aria-label={copy.login}
+                title={overHero ? copy.login : undefined}
+                className={overHero
+                  ? "grid size-8 place-items-center text-[var(--ink-soft)] hover:text-[var(--accent-ink)] disabled:opacity-60"
+                  : "text-[0.82rem] text-[var(--ink-soft)] hover:text-[var(--ink)] disabled:opacity-60"}
               >
-                {copy.login}
+                {overHero ? <UserRound aria-hidden="true" /> : copy.login}
               </button>
             )}
 
-            <a href="/#download" className="n-btn n-btn--ink !h-9 !px-3 !text-[0.8rem]">
+            <a href="/#download" className={overHero ? "n-nav-download" : "n-btn n-btn--ink !h-9 !px-3 !text-[0.8rem]"}>
               {copy.nav.download}
             </a>
           </div>
@@ -247,7 +299,7 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
             />
 
             <motion.div
-              className="absolute left-0 right-0 top-16 border-b border-[var(--rule)] bg-[var(--paper)] font-mono"
+              className={`absolute left-0 right-0 top-16 border-b border-[var(--rule)] bg-[var(--paper)] ${overHero ? "home-menu" : "font-mono"}`}
               role="dialog"
               aria-modal="true"
               aria-label={copy.primaryNavigationAria}
@@ -256,23 +308,23 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
               exit={{ y: -12, opacity: 0 }}
               transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="n-wrap pb-6 pt-1 text-[0.95rem]">
+              <div className={overHero ? "home-wrap" : "n-wrap pb-6 pt-1 text-[0.95rem]"}>
                 {navLinks.map((item) => (
                   <a
                     key={item.label}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className="flex min-h-14 items-center justify-between border-t border-dashed border-[var(--rule)] py-4"
+                    className={menuRow}
                   >
                     <span>
-                      <span className="text-[var(--muted-foreground)]">/ </span>
+                      {!overHero && <span className="text-[var(--muted-foreground)]">/ </span>}
                       {item.label}
                     </span>
                     <ChevronRight className="h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
                   </a>
                 ))}
 
-                <div className="flex min-h-14 items-center justify-between border-t border-dashed border-[var(--rule)] py-4">
+                <div className={menuRow}>
                   <span>{copy.themeAria}</span>
                   <ThemeToggle label={copy.themeAria} />
                 </div>
@@ -284,7 +336,7 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
                     handleAuthAction();
                   }}
                   disabled={isAuthLoading || isLoginPending}
-                  className="flex min-h-14 w-full items-center justify-between border-t border-dashed border-[var(--rule)] py-4 text-left disabled:opacity-60"
+                  className={`${menuRow} w-full text-left disabled:opacity-60`}
                 >
                   {sessionUser ? (
                     <span className="flex min-w-0 items-center gap-3">
@@ -303,7 +355,11 @@ export function SiteHeader({ copy, currentPath = "/" }: SiteHeaderProps) {
                   <ArrowRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
                 </button>
 
-                <a href="/#download" onClick={closeMobileMenu} className="n-btn n-btn--ink mt-4 w-full justify-center">
+                <a
+                  href="/#download"
+                  onClick={closeMobileMenu}
+                  className={overHero ? "n-nav-download mt-4" : "n-btn n-btn--ink mt-4 w-full justify-center"}
+                >
                   {copy.nav.download}
                 </a>
               </div>

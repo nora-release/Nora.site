@@ -10,21 +10,38 @@ import type { ImageMetadata } from "astro";
 interface Props {
   alt: string;
   name: string;
+  detail?: boolean;
 }
 
-const { alt, name } = Astro.props;
+const { alt, name, detail = false } = Astro.props;
 const screenshots = import.meta.glob<{ default: ImageMetadata }>("../../assets/screenshots/*.png", { eager: true });
 const light = screenshots[`../../assets/screenshots/${name}-light.png`]?.default;
 const dark = screenshots[`../../assets/screenshots/${name}-dark.png`]?.default;
+const widths = [720, 1200, 1800, 2880];
+const sizes = "(max-width: 64rem) 91vw, min(80.6vw, 72rem)";
 ---
 
 {
-  light && dark ? (
-    <>
-      <Image src={light} alt={alt} widths={[720, 1200, 1800]} sizes="(min-width: 72rem) 68rem, 100vw" class="n-when-light h-auto w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.28)]" />
-      <Image src={dark} alt={alt} widths={[720, 1200, 1800]} sizes="(min-width: 72rem) 68rem, 100vw" class="n-when-dark h-auto w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.28)]" />
-    </>
-  ) : (
-    <slot />
-  )
+  light && dark ? [light, dark].map((image, i) => {
+    const className = i === 0 ? "n-when-light h-auto w-full" : "n-when-dark h-auto w-full";
+    // Crops need the source pixels. During development reuse that same local
+    // file for the main preview without requesting a server-side transform.
+    return detail || import.meta.env.DEV ? (
+      <img src={image.src} width={image.width} height={image.height} alt={alt} class={className} loading="lazy" decoding="async" />
+    ) : (
+      <Image src={image} data-original={image.src} alt={alt} widths={widths} sizes={sizes} class={className} />
+    );
+  }) : <slot />
 }
+
+<script>
+  // A failed image resize should still leave the original screenshot available.
+  for (const image of document.querySelectorAll<HTMLImageElement>("img[data-original]")) {
+    const useOriginal = () => {
+      image.removeAttribute("srcset");
+      image.src = image.dataset.original!;
+    };
+    if (image.complete && !image.naturalWidth) useOriginal();
+    else image.addEventListener("error", useOriginal, { once: true });
+  }
+</script>

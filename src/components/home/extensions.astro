@@ -1,0 +1,117 @@
+---
+import { ArrowUpRight } from "lucide-react";
+import type { HomeCardCopy } from "../../lib/copy";
+import { providers } from "./provider-marks";
+
+interface Props {
+  items: HomeCardCopy[];
+}
+const { items } = Astro.props;
+---
+
+<nav class="providers" aria-label="Model setup guides">
+  {providers.map(({ name, guide, path }) => (
+    <a href={`/docs/providers/${guide}.html`} aria-label={`Set up ${name}`}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={path} />
+      </svg>
+      {name}
+    </a>
+  ))}
+</nav>
+<a class="home-link" href="/docs/providers/">
+  Explore providers <ArrowUpRight size={17} aria-hidden="true" />
+</a>
+
+<div class="extensions">
+  {items.map((item) => (
+    <article>
+      <h3>{item.title}</h3>
+      <p>{item.body}</p>
+      {item.link && (
+        <a class="home-link" href={item.link.href}>
+          {item.link.text} <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      )}
+    </article>
+  ))}
+</div>
+
+<style>
+  .providers {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    align-items: start;
+    row-gap: 1.8rem;
+    margin: clamp(2.5rem, 4.2vw, 4.75rem) auto 1.1rem;
+    max-width: 67rem;
+  }
+
+  .providers a {
+    display: grid;
+    justify-items: center;
+    gap: 0.8rem;
+    color: var(--ink-soft);
+    font-size: clamp(0.8rem, 1.02vw, 1rem);
+    font-weight: 500;
+  }
+
+  .providers svg {
+    width: clamp(1.9rem, 2.5vw, 2.65rem);
+    color: var(--ink);
+  }
+
+  .providers a:is(:hover, :focus-visible), .providers a:is(:hover, :focus-visible) svg {
+    color: var(--accent-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .providers svg { transition: translate 0.2s ease-out; }
+    .providers a:is(:hover, :focus-visible) svg { translate: 0 -0.22rem; }
+  }
+
+  .extensions {
+    border-top: 1px solid var(--rule);
+    margin-top: clamp(3rem, 5vw, 5rem);
+    padding-top: clamp(2.5rem, 4.5vw, 4.5rem);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.25rem clamp(2rem, 3.65vw, 4.5rem);
+    text-align: left;
+  }
+
+  article {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+  }
+
+  h3 {
+    font: 400 clamp(1.9rem, 2.5vw, 2.6rem)/1.1 var(--home-serif);
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    flex: 1;
+    margin-top: 0.85rem;
+    color: var(--ink-soft);
+    font-size: clamp(1rem, 1.13vw, 1.13rem);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 65rem) {
+    .extensions { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 54rem) {
+    .providers { grid-template-columns: repeat(4, 1fr); max-width: 33rem; }
+  }
+
+  @media (max-width: 36rem) {
+    .extensions { grid-template-columns: auto; }
+    .extensions .home-link { margin-top: 0.75rem; }
+    p { margin-top: 0.55rem; }
+    .providers a { font-size: clamp(0.69rem, 3vw, 0.84rem); }
+  }
+</style>

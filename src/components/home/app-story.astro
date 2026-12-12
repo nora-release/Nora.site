@@ -1,0 +1,273 @@
+---
+import { ArrowUpRight } from "lucide-react";
+import type { HomeCopy } from "../../lib/copy";
+import AccentTitle from "./accent-title.astro";
+import AppDemo from "./app-demo.astro";
+
+interface Props {
+  copy: HomeCopy["app"];
+}
+
+const { copy } = Astro.props;
+const scenes = ["projects", "changes", "model"];
+---
+
+<section id="app" class="home-section home-wrap">
+  <AccentTitle title={copy.title} />
+  <div class="story">
+    <nav aria-label="App walkthrough">
+      {copy.items.map((item, i) => (
+        <a href={`#${scenes[i]}`} aria-current={i === 0 ? "step" : undefined}>
+          <span class="number">0{i + 1}</span>
+          <span class="name">{item.title}</span>
+          <span class="description"><span>{item.body}</span></span>
+        </a>
+      ))}
+    </nav>
+    <div class="scenes">
+      {copy.items.map((item, i) => (
+        <figure id={scenes[i]}>
+          <div class="story-art">
+            <canvas data-ridge={scenes[i]} aria-hidden="true"></canvas>
+            <AppDemo step={i} />
+          </div>
+          <figcaption>
+            <h3 class="name"><span class="number">0{i + 1}</span>{item.title}</h3>
+            <p>{item.body}</p>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+    <a class="home-link" href={copy.link.href}>
+      {copy.link.text} <ArrowUpRight size={18} aria-hidden="true" />
+    </a>
+  </div>
+</section>
+
+<script>
+  // Pick the scene nearest the centre of the viewport. Never take over scrolling.
+  const story = document.querySelector<HTMLElement>(".story")!;
+  const steps = story.querySelectorAll("nav a");
+  const scenes = Array.from(story.querySelectorAll<HTMLElement>(".story-art"));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let active = -1;
+  let pending = false;
+
+  function update() {
+    pending = false;
+    const distances = scenes.map((scene) => {
+      const box = scene.getBoundingClientRect();
+      return Math.abs(box.top + box.height / 2 - (innerHeight + 64) / 2);
+    });
+    const index = distances.indexOf(Math.min(...distances));
+    if (index === active) return;
+    active = index;
+    scenes.forEach((scene, i) => {
+      scene.toggleAttribute("data-active", i === active);
+      if (i === active) steps[i].setAttribute("aria-current", "step");
+      else steps[i].removeAttribute("aria-current");
+    });
+  }
+
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(update);
+  }
+
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+      schedule();
+    } else {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    }
+  });
+  visibility.observe(story);
+  steps.forEach((step, i) => {
+    step.addEventListener("click", (event) => {
+      if (event instanceof MouseEvent && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      event.preventDefault();
+      scenes[i].scrollIntoView({ block: "center", behavior: reduced.matches ? "instant" : "smooth" });
+    });
+  });
+</script>
+
+<style>
+  #app :global(.home-title) {
+    text-align: center;
+    margin: 0 auto clamp(2.75rem, 5vw, 5.5rem);
+  }
+
+  .story {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+    column-gap: 6%;
+    align-items: start;
+  }
+
+  nav {
+    position: sticky;
+    top: max(5rem, 50svh - 10rem);
+    margin-top: clamp(2rem, 5vw, 5rem);
+    padding-bottom: 1rem;
+  }
+
+  nav a {
+    display: block;
+    position: relative;
+    border-left: 1px solid var(--rule);
+    color: var(--muted-foreground);
+    padding: clamp(1rem, 1.5vw, 1.6rem) 0 clamp(1rem, 1.5vw, 1.6rem) clamp(1.4rem, 2.4vw, 2.6rem);
+  }
+
+  nav a[aria-current], nav a:hover {
+    color: var(--ink);
+  }
+
+  nav a[aria-current] {
+    border-color: var(--accent-ink);
+  }
+
+  nav a::before {
+    content: "";
+    position: absolute;
+    left: -0.31rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-top: 0.3em;
+    border-radius: 50%;
+    background: var(--rule);
+    box-shadow: 0 0 0 4px var(--paper);
+  }
+
+  nav a[aria-current]::before {
+    background: #e35c47;
+  }
+
+  .number {
+    display: block;
+    color: var(--accent-ink);
+    font-size: 0.88rem;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.5rem;
+  }
+
+  .name {
+    display: block;
+    font: 400 clamp(1.75rem, 2.55vw, 2.75rem)/1.04 var(--home-serif);
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+  }
+
+  .description {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+
+  .description span {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .description, figcaption p {
+    font-size: clamp(1rem, 1.22vw, 1.2rem);
+    line-height: 1.6;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  [aria-current] .description, figcaption p {
+    grid-template-rows: 1fr;
+    margin-top: 0.9rem;
+  }
+
+  .scenes {
+    display: grid;
+    gap: clamp(2rem, 5vw, 5.5rem);
+  }
+
+  .story-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+    overflow: hidden;
+    isolation: isolate;
+    aspect-ratio: 1.26;
+    border-radius: clamp(0.75rem, 1.4vw, 1.4rem);
+    scroll-margin-top: 4rem;
+    background: #3e7fc0;
+  }
+
+  .story-art canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .story-art {
+        view-timeline-name: --scene;
+      }
+      .story-art canvas {
+        animation: approach linear both;
+        animation-timeline: --scene;
+      }
+    }
+  }
+
+  @keyframes approach {
+    from { transform: scale(1.06) translateY(-2.7%); }
+    to { transform: scale(1.06) translateY(2.7%); }
+  }
+
+  figcaption {
+    display: none;
+  }
+
+  .home-link {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: clamp(2rem, 4vw, 4rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .description {
+      transition: grid-template-rows 0.42s, margin 0.42s;
+    }
+    nav a {
+      transition: border-color 0.3s, color 0.3s;
+    }
+  }
+
+  @media (max-width: 52rem), (max-height: 36rem), (scripting: none) {
+    .story {
+      display: block;
+      max-width: 40rem;
+      margin-inline: auto;
+    }
+    nav {
+      display: none;
+    }
+    figcaption {
+      display: block;
+      margin: 1.7rem 0 0.5rem;
+    }
+    .number {
+      display: inline;
+      margin-right: 1rem;
+      font: 400 0.92rem var(--home-sans);
+      vertical-align: middle;
+    }
+    .home-link {
+      margin-top: 1.25rem;
+    }
+  }
+</style>

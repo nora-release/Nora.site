@@ -51,59 +51,45 @@ export type FooterCopy = {
   systemStatus: string;
 };
 
-/** A headline whose middle part is set as an inked italic. */
+/** A headline whose middle part can be accented. */
 export type AccentTitle = [lead: string, accent: string, tail: string];
 
 export type HomeCardCopy = {
   body: string;
-  chips?: string[];
-  glyph?: string;
+  link?: { href: string; text: string };
   title: string;
 };
 
-export type HomeSectionCopy = {
-  eyebrow: string;
-  items: HomeCardCopy[];
+export type HomeSectionCopy<Item = HomeCardCopy> = {
+  items: Item[];
   lede: string;
   link?: { href: string; text: string };
   title: AccentTitle;
 };
 
 export type HomeCopy = {
-  announcement: { tag: string; text: string; href: string };
-  app: HomeSectionCopy;
+  app: { items: HomeCardCopy[]; link: { href: string; text: string }; title: AccentTitle };
   download: {
     cliAction: string;
-    cliDetail: string;
-    cliTitle: string;
-    command: string;
     lede: string;
     macAction: string;
     macDetail: string;
-    macTitle: string;
-    notes: string[];
     title: AccentTitle;
-    versionLabel: string;
-    versionLoading: string;
   };
   extend: HomeSectionCopy;
   faq: FAQCopy;
   hero: {
     docs: string;
     download: string;
-    downloadMeta: string;
     figureAlt: string;
     lede: string;
-    panelLabel: string;
-    specs: string;
     title: AccentTitle;
   };
   structuredDataFeatureList: string[];
-  terminal: HomeSectionCopy & { session: string[] };
+  terminal: HomeSectionCopy<HomeCardCopy & { command: string; link: { text: string; href: string } }>;
 };
 
 export type FAQCopy = {
-  eyebrow: string;
   items: Array<{
     answer: string;
     question: string;

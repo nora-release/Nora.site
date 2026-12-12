@@ -1,13 +1,19 @@
 ---
 import "../styles/global.css";
+import "../styles/home.css";
+import { Expand, X } from "lucide-react";
 import { siteCopy as t } from "../lib/copy";
 import { appStoreUrl, siteUrl } from "../lib/site";
-import CardGrid from "./home/card-grid.astro";
+import AppStory from "./home/app-story.astro";
+import Extensions from "./home/extensions.astro";
 import DownloadSection from "./home/download-section.astro";
 import Faq from "./home/faq.astro";
 import Hero from "./home/hero.astro";
 import SectionHead from "./home/section-head.astro";
+import StippleReveal from "./home/stipple-reveal.astro";
 import TerminalSection from "./home/terminal-section.astro";
+import ThemedScreenshot from "./home/themed-screenshot.astro";
+import AppFigure from "./home/app-figure.astro";
 import PageHead from "./page-head.astro";
 import { SiteHeader } from "./site-header";
 import SiteFooter from "./site-footer.astro";
@@ -59,34 +65,72 @@ const structuredData = {
       structuredData={structuredData}
     />
   </head>
-  <body class="n-page">
+  <body id="top" class="n-page n-home">
     <SiteHeader
       copy={t.header}
       currentPath="/"
+      overHero
       client:load
     />
     <main>
-      <Hero announcement={home.announcement} copy={home.hero} />
+      <Hero copy={home.hero} />
 
-      <section id="app" class="scroll-mt-20 py-20 md:py-28">
-        <div class="n-wrap">
-          <SectionHead copy={home.app} index="01" />
-          <div class="mt-12"><CardGrid columns={2} items={home.app.items} /></div>
-        </div>
-      </section>
+      <figure class="home-wrap app-preview">
+        <StippleReveal>
+          <ThemedScreenshot name="app" alt={home.hero.figureAlt}>
+            <AppFigure label={home.hero.figureAlt} />
+          </ThemedScreenshot>
+        </StippleReveal>
+        <button type="button" data-open-preview aria-label="Enlarge the Nora window" aria-haspopup="dialog" hidden>
+          <span><Expand size={19} aria-hidden="true" /></span>
+        </button>
+      </figure>
+      <dialog class="app-zoom" aria-label="Nora for Mac">
+        <form method="dialog"><button aria-label="Close preview"><X size={22} aria-hidden="true" /></button></form>
+        <div class="app-zoom-image" role="region" aria-label="Nora screenshot" tabindex="0"></div>
+      </dialog>
+
+      <AppStory copy={home.app} />
 
       <TerminalSection copy={home.terminal} />
 
-      <section id="extend" class="scroll-mt-20 py-20 md:py-28">
-        <div class="n-wrap">
-          <SectionHead copy={home.extend} index="03" />
-          <div class="mt-12"><CardGrid columns={3} items={home.extend.items} /></div>
-        </div>
+      <section id="extend" class="home-wrap home-section">
+        <SectionHead copy={home.extend} />
+        <Extensions items={home.extend.items} />
       </section>
 
       <Faq copy={home.faq} />
-      <DownloadSection copy={home.download} />
     </main>
-    <SiteFooter copy={t.footer} />
+    <SiteFooter copy={t.footer} home>
+      <DownloadSection copy={home.download} />
+    </SiteFooter>
   </body>
 </html>
+
+<script>
+  const previews = document.querySelectorAll<HTMLButtonElement>("[data-open-preview]");
+  const dialog = document.querySelector<HTMLDialogElement>(".app-zoom");
+  if (dialog && typeof dialog.showModal === "function") {
+    const container = dialog.querySelector<HTMLElement>(".app-zoom-image")!;
+    const images = Array.from(document.querySelectorAll<HTMLImageElement>(".app-preview img"));
+    for (const preview of previews) {
+      if (!images.length) break;
+      preview.hidden = false;
+      preview.addEventListener("click", () => {
+        const original = images.find((img) => img.getClientRects().length);
+        if (!original) return;
+        const image = new Image();
+        image.alt = original.alt;
+        image.src = original.dataset.original || original.src;
+        container.replaceChildren(image);
+        dialog.showModal();
+        // Frame the requested detail on small screens. Default to the conversation.
+        container.scrollLeft = container.scrollWidth * Number(preview.dataset.focusX ?? 0.31);
+        container.scrollTop = container.scrollHeight * Number(preview.dataset.focusY ?? 0.32) - container.clientHeight / 2;
+      });
+    }
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+</script>

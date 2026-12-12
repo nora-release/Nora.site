@@ -1,4 +1,5 @@
 ---
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import type { HomeCopy } from "../../lib/copy";
 import SectionHead from "./section-head.astro";
 
@@ -7,49 +8,259 @@ interface Props {
 }
 
 const { copy } = Astro.props;
-
-function lineClass(line: string) {
-  if (line.startsWith("$")) return "";
-  if (line.trimStart().startsWith("✓")) return "text-[var(--chart-2)]";
-  return "n-term-dim";
-}
 ---
 
-<section id="terminal" class="scroll-mt-20 py-20 md:py-28">
-  <div class="n-wrap">
-    <SectionHead copy={copy} index="02" />
-    <div class="mt-12 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:items-start">
-      <div class="n-term min-w-0">
-        <div class="n-term-bar">
-          <i></i><i></i><i></i>
-          <span>~/web-app — nora</span>
-        </div>
-        <div class="n-term-body">
-          {
-            copy.session.map((line) =>
-              line.startsWith("$") ? (
-                <p class="n-term-line"><span class="n-term-prompt">$</span>{line.slice(1)}</p>
-              ) : (
-                <p class:list={["n-term-line", lineClass(line)]}>{line || " "}</p>
-              ),
-            )
-          }
-          <p class="n-term-line"><span class="n-term-prompt">$</span> <span class="inline-block h-[1em] w-[0.55em] translate-y-[0.15em] animate-pulse bg-[var(--accent-ink)]"></span></p>
-        </div>
-      </div>
-      <ol class="border-t border-dashed border-[var(--rule)]">
-        {
-          copy.items.map((item) => (
-            <li class="grid grid-cols-[2.5rem_1fr] gap-3 border-b border-dashed border-[var(--rule)] py-4">
-              <span class="n-cell-num pt-0.5">{item.glyph}</span>
-              <div>
-                <h3 class="n-sans font-semibold">{item.title}</h3>
-                <p class="mt-1 text-[0.82rem] leading-relaxed text-[var(--muted-foreground)]">{item.body}</p>
+<section id="terminal" class="home-section">
+  <canvas data-ridge="terminal" aria-hidden="true"></canvas>
+  <div class="home-wrap">
+    <SectionHead copy={copy} />
+
+    <fieldset class="command-examples">
+      <legend class="sr-only">Command examples</legend>
+      {copy.items.map((example, i) => (
+        <div class="command-example">
+          <label>
+            <input class="sr-only" type="radio" name="command" checked={i === 0} aria-controls={`command-${i}`} />
+            {example.title}
+          </label>
+          <div class="command-panel" id={`command-${i}`}>
+            <div class="command-line">
+              <div class="command-text">
+                <span aria-hidden="true">$</span>
+                <code>{example.command}</code>
               </div>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
+              <button type="button" aria-label="Copy command" title="Copy command" hidden>
+                <Copy size={18} aria-hidden="true" />
+                <Check size={19} aria-hidden="true" />
+              </button>
+              <span role="status"></span>
+            </div>
+            <p>
+              {example.body}{" "}
+              <a class="home-link" href={example.link.href}>
+                {example.link.text}<ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+        </div>
+      ))}
+    </fieldset>
   </div>
 </section>
+
+<script>
+  for (const line of document.querySelectorAll("#terminal .command-line")) {
+    const button = line.querySelector("button")!;
+    const code = line.querySelector("code")!;
+    const status = line.querySelector('[role="status"]')!;
+    let timer: number;
+
+    function reset() {
+      clearTimeout(timer);
+      button.removeAttribute("data-copied");
+      status.textContent = "";
+    }
+
+    button.hidden = false;
+    line.closest("fieldset")?.addEventListener("change", reset);
+    button.addEventListener("click", async () => {
+      reset();
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        button.dataset.copied = "";
+        status.textContent = "Copied";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        status.textContent = "Copy failed. Copy the text manually.";
+      }
+      timer = window.setTimeout(reset, 2400);
+    });
+  }
+</script>
+
+<style>
+  #terminal {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-bottom: clamp(10rem, 17vw, 19rem);
+    color: white;
+    background: #0b2042;
+    --ink: white;
+    --ink-soft: #d6e8fb;
+    --accent-ink: #bee1ff;
+  }
+
+  canvas, #terminal::before {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+  }
+
+  #terminal::before {
+    content: "";
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 64% 56% at 50% 51%, #061833ad 15%, transparent),
+      linear-gradient(#05162ed9, #0926548c 72%, #102e5614);
+  }
+
+  .home-wrap {
+    text-align: center;
+    text-shadow: 0 2px 12px #06163180;
+  }
+
+  #terminal :global(.home-head) {
+    display: block;
+  }
+
+  #terminal :global(.home-title) {
+    margin-inline: auto;
+  }
+
+  #terminal :global(.home-intro) {
+    max-width: 34em;
+    margin: 1.35rem auto 0;
+    text-wrap: balance;
+  }
+
+  .command-examples {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-width: 0;
+    width: min(100%, 43rem);
+    margin: clamp(1.75rem, 3vw, 3rem) auto 0;
+  }
+
+  .command-example {
+    display: contents;
+  }
+
+  label {
+    position: relative;
+    color: #c0d2e9;
+    font-size: clamp(0.8rem, 1.25vw, 1rem);
+    font-weight: 500;
+    padding-block: 0.85em;
+    box-shadow: inset 0 -1px #c0d2e947;
+    cursor: pointer;
+  }
+
+  label:hover, label:has(:checked) {
+    color: white;
+  }
+
+  label:has(:checked) {
+    box-shadow: inset 0 -2px #a2d6ff;
+  }
+
+  label:has(:focus-visible) {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: -2px;
+  }
+
+  /* Keep all examples in the same grid cell so the next section stays put. */
+  .command-panel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    visibility: hidden;
+    margin-top: 1.4rem;
+    min-width: 0;
+  }
+
+  .command-example:has(:checked) .command-panel {
+    visibility: visible;
+  }
+
+  .command-line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85em;
+    padding: 0.7rem 0.8rem 0.7rem clamp(1rem, 2vw, 1.6rem);
+    min-height: 4.25rem;
+    border: 1px solid #c7e1ff47;
+    border-radius: 0.9rem;
+    background: #031127b8;
+    text-align: left;
+    text-shadow: none;
+    font: 400 clamp(0.86rem, 1.35vw, 1.08rem)/1.55 var(--font-mono);
+  }
+
+  .command-text {
+    display: flex;
+    flex: 1;
+    gap: inherit;
+  }
+
+  .command-text span {
+    color: #93cbff;
+    user-select: none;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: all;
+  }
+
+  button {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 0.55rem;
+    color: var(--accent-ink);
+    cursor: pointer;
+  }
+
+  button:hover, button:focus-visible {
+    background: #c7e1ff1a;
+    color: white;
+  }
+
+  button :global(svg) {
+    margin: auto;
+  }
+
+  button[data-copied] :global(svg:first-child), button:not([data-copied]) :global(svg:last-child) {
+    display: none;
+  }
+
+  [role="status"]:not(:empty) {
+    position: absolute;
+    top: 0;
+    right: 0.55rem;
+    transform: translateY(-65%);
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.45rem;
+    background: #1b3456;
+    font: 500 0.82rem/1.4 var(--home-sans);
+  }
+
+  button[data-copied], button[data-copied] + [role="status"] {
+    color: #98f0cb;
+  }
+
+  p {
+    margin-top: 1.15rem;
+    color: var(--ink-soft);
+    font-size: clamp(0.93rem, 1.16vw, 1.06rem);
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+
+  .home-link {
+    margin: 0 0 0 0.3em;
+    font-size: inherit;
+    gap: 0.3em;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 20rem) {
+    label { font-size: 0.76rem; }
+    .command-line { gap: 0.6em; padding-inline: 0.8rem 0.45rem; }
+  }
+</style>

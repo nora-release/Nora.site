@@ -1,29 +1,24 @@
 ---
+import { ArrowUpRight } from "lucide-react";
 import type { HomeSectionCopy } from "../../lib/copy";
 import AccentTitle from "./accent-title.astro";
 
 interface Props {
-  copy: Pick<HomeSectionCopy, "eyebrow" | "lede" | "link" | "title">;
-  index: string;
+  copy: Pick<HomeSectionCopy, "lede" | "link" | "title">;
 }
 
-const { copy, index } = Astro.props;
+const { copy } = Astro.props;
 ---
 
-<p class="n-eyebrow"><b>{index}</b> / {copy.eyebrow}</p>
-<div class="mt-5 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end lg:gap-16">
+<div class="home-head">
   <AccentTitle title={copy.title} />
-  <p class="n-lede">
-    {copy.lede}
-    {
-      copy.link && (
-        <>
-          {" "}
-          <a href={copy.link.href} class="n-link whitespace-nowrap text-[var(--ink)]">
-            {copy.link.text} →
-          </a>
-        </>
-      )
-    }
-  </p>
+  <div>
+    <p class="home-intro">{copy.lede}</p>
+    {copy.link && (
+      <a href={copy.link.href} class="home-link">
+        {copy.link.text}
+        <ArrowUpRight size={18} aria-hidden="true" />
+      </a>
+    )}
+  </div>
 </div>

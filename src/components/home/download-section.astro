@@ -10,62 +10,111 @@ interface Props {
 const { copy } = Astro.props;
 ---
 
-<section id="download" class="scroll-mt-20 py-20 md:py-28">
-  <div class="n-wrap grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:items-center">
-    <div>
-      <p class="n-eyebrow"><b>05</b> / download</p>
-      <AccentTitle class="mt-4" title={copy.title} />
-      <p class="n-lede mt-5">{copy.lede}</p>
-      <ul class="mt-6 space-y-1 text-xs text-[var(--muted-foreground)]">
-        {copy.notes.map((note) => <li><span class="text-[var(--rule)]">#</span> {note}</li>)}
-      </ul>
-      <a href="/changelog" class="n-mono n-link mt-4 inline-block text-sm">changelog →</a>
+<section id="download" class="home-section">
+  <canvas aria-hidden="true" data-sunset></canvas>
+  <div class="n-hero-copy">
+    <AccentTitle title={copy.title} />
+    <p class="n-hero-lede">{copy.lede}</p>
+    <div class="n-hero-actions">
+      <a href={appStoreUrl} class="n-hero-btn n-hero-btn--solid">{copy.macAction}</a>
+      <a href="/docs/cli/install.html" class="n-hero-btn n-hero-btn--glass">{copy.cliAction}</a>
     </div>
-
-    <div class="n-term">
-      <div class="n-term-bar">
-        <i></i><i></i><i></i>
-        <span>$ ls ~/downloads/nora</span>
-        <span class="ml-auto">
-          {copy.versionLabel}: <span data-latest-version>{copy.versionLoading}</span>
-        </span>
-      </div>
-      <div>
-        <div class="n-dl-row">
-          <div>
-            <p class="flex items-center gap-2 text-[0.92rem] font-semibold text-[var(--ink)]">
-              {copy.macTitle} <span class="n-badge">.dmg</span>
-            </p>
-            <p class="mt-1 text-[0.75rem] text-[var(--muted-foreground)]">{copy.macDetail}</p>
-          </div>
-          <a href={appStoreUrl} class="n-btn n-btn--ink !h-9 !text-[0.78rem]">↓ {copy.macAction}</a>
-        </div>
-        <div class="n-dl-row">
-          <div>
-            <p class="flex items-center gap-2 text-[0.92rem] font-semibold text-[var(--ink)]">
-              {copy.cliTitle} <span class="n-badge">cli</span>
-            </p>
-            <p class="mt-1 text-[0.75rem] text-[var(--muted-foreground)]">{copy.cliDetail}</p>
-          </div>
-          <a href="/docs/cli/" class="n-btn n-btn--line !h-9 !text-[0.78rem]">{copy.cliAction}</a>
-        </div>
-      </div>
+    <div class="download-release">
+      <span>{copy.macDetail}</span>
+      <a href="/changelog">Release notes</a>
     </div>
   </div>
 </section>
 
 <script>
-  // Fills in the newest release number; the button links to it either way.
-  const target = document.querySelector<HTMLElement>("[data-latest-version]");
-  if (target) {
-    fetch("/api/downloads.json")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        const version = data?.release?.version;
-        target.textContent = typeof version === "string" ? version : "—";
-      })
-      .catch(() => {
-        target.textContent = "—";
-      });
-  }
+  import { sunset } from "./sunset";
+
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-sunset]");
+  if (canvas) sunset(canvas);
 </script>
+
+<style>
+  #download {
+    color: white;
+    padding: clamp(4.5rem, 9svh, 8rem) 0 clamp(17.5rem, 34svh, 28rem);
+    scroll-margin-block-start: 4rem;
+  }
+
+  @media (min-width: 48rem) and (max-height: 56rem) {
+    #download {
+      padding-bottom: clamp(13rem, 75svh - 23rem, 19rem);
+    }
+  }
+
+  /* The painting continues behind the footer links. */
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(#19477f, #0a1c34 75%);
+  }
+
+  .n-hero-copy {
+    position: relative;
+    inset: auto;
+    translate: none;
+  }
+
+  #download :global(.home-title),
+  #download :global(.home-title span) {
+    color: inherit;
+  }
+
+  #download :global(.home-title) {
+    font-size: clamp(4.5rem, min(15vw, 11.5svh), 8rem);
+    line-height: 1;
+  }
+
+  #download .n-hero-lede {
+    margin-top: clamp(1rem, 2svh, 1.8rem);
+    text-wrap: balance;
+  }
+
+  #download .n-hero-actions {
+    margin-top: clamp(1.2rem, 3svh, 2.25rem);
+  }
+
+  .n-hero-btn--glass {
+    background: #1534647a;
+    box-shadow: inset 0 0 0 1px #ffffff52;
+  }
+
+  .n-hero-btn--glass:hover {
+    background: #153464a6;
+  }
+
+  .download-release {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    justify-content: center;
+    margin-top: 1rem;
+    font-size: clamp(0.84rem, 1vw, 1rem);
+    color: #fff;
+    text-shadow: 0 1px 5px #0e2d60;
+  }
+
+  .download-release a {
+    text-decoration: underline;
+    text-decoration-color: #ffffff80;
+    text-underline-offset: 0.25em;
+  }
+
+  .download-release a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  @media (max-width: 40rem) {
+    .download-release {
+      flex-direction: column;
+    }
+  }
+</style>

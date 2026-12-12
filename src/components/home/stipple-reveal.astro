@@ -1,0 +1,64 @@
+<div class="relative" data-stipple>
+  <slot />
+</div>
+
+<script>
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // The screenshot stays visible and follows the theme throughout. Only the
+  // translucent layer of snow moves, so individual grains never flicker.
+  function scatter(root: HTMLElement) {
+    const { clientWidth: width, clientHeight: height } = root;
+    if (!width || !height || reduced.matches) return;
+
+    const snow = document.createElement("canvas");
+    snow.setAttribute("aria-hidden", "true");
+    snow.className = "pointer-events-none absolute inset-0 h-full w-full motion-reduce:hidden";
+    snow.style.maskImage = "radial-gradient(ellipse, #0002 18%, #000 84%)";
+    const scale = Math.min(devicePixelRatio, 2);
+    snow.width = width * scale;
+    snow.height = height * scale;
+    const ctx = snow.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(scale, scale);
+
+    for (const color of ["#428dce", "#a6d3f9", "#ffffff"]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < (width * height) / 125; i++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        const r = 0.65 + Math.random() * 1.15;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+      }
+      ctx.fill();
+    }
+
+    const drift = snow.animate(
+      [
+        { opacity: 0.56, transform: "none" },
+        { opacity: 0, transform: "translateY(-12px) scale(1.055)" },
+      ],
+      { duration: 900, easing: "ease-out", fill: "forwards" },
+    );
+    drift.onfinish = () => snow.remove();
+    root.append(snow);
+  }
+
+  if (!reduced.matches && "IntersectionObserver" in window) {
+    const threshold = 0.12;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < threshold) continue;
+        const root = entry.target as HTMLElement;
+        observer.unobserve(root);
+        const image = Array.from(root.querySelectorAll("img")).find((img) => img.clientWidth);
+        if (!image) continue;
+        if (image.complete && image.naturalWidth) scatter(root);
+        else image.addEventListener("load", () => scatter(root), { once: true });
+      }
+    }, { threshold });
+    document.querySelectorAll("[data-stipple]").forEach((root) => observer.observe(root));
+  }
+</script>
