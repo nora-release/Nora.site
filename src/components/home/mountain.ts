@@ -1,5 +1,5 @@
 import { showRidge } from "./landscape";
-import { generator } from "./paint";
+import { dab, generator, paperGrain } from "./paint";
 import { height, horizon, paintRidge, width } from "./ridge";
 
 const travel = height - horizon;
@@ -7,37 +7,11 @@ const travel = height - horizon;
 const visibleRows = horizon * 1.5;
 const duration = 5.5;
 const fps = 60;
-const tile = 128;
 
 function camera(time: number) {
   // Hold on the last climber for half a second, then ease up the ridge.
   const t = Math.max(0, (time - 0.5) / 5);
   return travel * (t < 0.5 ? 1 - 4 * t ** 3 : 4 * (1 - t) ** 3);
-}
-
-// Randomly pack a small, seamless tile of points. The minimum separation
-// keeps the individual flecks of snow round, even in the brightest light.
-function paperGrain(random: () => number) {
-  const grid = new Int32Array(tile * tile).fill(-1);
-  const points: number[] = [];
-  candidates: for (let n = 0; n < 90000; n++) {
-    const x = random() * tile;
-    const y = random() * tile;
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    for (let j = iy - 2; j <= iy + 2; j++) {
-      for (let i = ix - 2; i <= ix + 2; i++) {
-        const k = grid[((j + tile) % tile) * tile + (i + tile) % tile];
-        if (k < 0) continue;
-        const dx = Math.abs(x - points[k]);
-        const dy = Math.abs(y - points[k + 1]);
-        if (Math.min(dx, tile - dx) ** 2 + Math.min(dy, tile - dy) ** 2 < 1.64 ** 2) continue candidates;
-      }
-    }
-    grid[iy * tile + ix] = points.length;
-    points.push(x, y);
-  }
-  return points;
 }
 
 // Invert the camera curve to find when each ledge enters the frame.
@@ -66,7 +40,7 @@ function surface(rows: number) {
 function stipple(still: boolean) {
   const random = generator();
   const colors = paintRidge();
-  const grain = paperGrain(random);
+  const { points: grain, tile } = paperGrain(random);
   const rows = still ? visibleRows : height;
   const ctx = surface(rows);
   ctx.fillStyle = "#3e7fc0";
@@ -104,10 +78,7 @@ function stipple(still: boolean) {
         const tint = Math.round((random() - 0.5) * contrast);
         // Dark cloth and red jackets need a slightly heavier mark.
         const radius = (colors[index + 2] < 145 ? 1.24 : 0.94) + random() * 0.36;
-        ctx.fillStyle = `rgb(${colors[index] + tint} ${colors[index + 1] + tint} ${colors[index + 2] + tint})`;
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fill();
+        dab(ctx, `rgb(${colors[index] + tint} ${colors[index + 1] + tint} ${colors[index + 2] + tint})`, x, y, radius);
       }
     }
     return ctx.canvas;

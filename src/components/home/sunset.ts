@@ -1,4 +1,4 @@
-import { type Brush, fill, generator, stroke } from "./paint";
+import { type Brush, dab, fill, generator, paperGrain, stroke } from "./paint";
 
 function wash(ctx: Brush, top: number, bottom: number, stops: [number, string][]) {
   const colors = ctx.createLinearGradient(0, top, 0, bottom);
@@ -6,7 +6,7 @@ function wash(ctx: Brush, top: number, bottom: number, stops: [number, string][]
   return colors;
 }
 
-// The boat and its reflection are printed from the same small transparency.
+// The paths are a colour map for the dots, never painted directly on the sea.
 // Local coordinates put the mast at x = 0 and the waterline at y = 0.
 function sailboat() {
   const image = document.createElement("canvas");
@@ -17,7 +17,7 @@ function sailboat() {
   ctx.translate(60, 111);
   const navy = "#152548";
   stroke(ctx, navy, 0.9, "M0 0V-105");
-  stroke(ctx, navy, 0.32, "M-41 -6L0 -102L46 -7");
+  stroke(ctx, navy, 0.6, "M-41 -6L0 -102L46 -7");
   fill(ctx, "#ed4930", "M0 -105Q-6 -107 -14 -103L0 -101Z");
   fill(ctx, wash(ctx, -99, -8, [[0, "#ff9959"], [0.6, "#ef4328"], [1, "#b42825"]]),
     "M-1 -99Q-17 -62 -37 -16Q-28 -12 -1 -10Z");
@@ -31,6 +31,29 @@ function sailboat() {
   fill(ctx, "#ffb268", "M-10 -9H-3V-7H-11Z M1 -9H7L10 -7H1Z");
   fill(ctx, navy, "M-45 -7Q-4 -3 49 -9L38 -1Q18 1 -38 0Z");
   stroke(ctx, "#ffd69c", 1, "M-43 -6Q-2 -2 46 -8");
+
+  // Fit a denser patch of the ridge's grain into the small silhouette so
+  // there are enough points to pick out the mast and rigging.
+  const colors = ctx.getImageData(0, 0, image.width, image.height).data;
+  const random = generator();
+  const { points, tile } = paperGrain(random, 210);
+  const scale = image.width / tile;
+  ctx.resetTransform();
+  ctx.clearRect(0, 0, image.width, image.height);
+  ctx.scale(scale, scale);
+  for (let i = 0; i < points.length; i += 2) {
+    const x = points[i];
+    const y = points[i + 1];
+    const drift = 1.6 + random() ** 6 * 7;
+    const sx = Math.floor((x + (random() - 0.5) * drift) * scale);
+    const sy = Math.floor((y + (random() - 0.5) * drift) * scale);
+    if (sx < 0 || sx >= image.width || sy < 0 || sy >= image.height) continue;
+    const offset = 4 * (sy * image.width + sx);
+    if (colors[offset + 3] < 100) continue;
+    const tint = Math.round((random() - 0.5) * 50);
+    const radius = (colors[offset] < 100 ? 1.17 : 1.1) + random() * 0.4;
+    dab(ctx, `rgb(${colors[offset] + tint} ${colors[offset + 1] + tint} ${colors[offset + 2] + tint})`, x, y, radius);
+  }
   return image;
 }
 
@@ -63,104 +86,175 @@ function paintSky(ctx: Brush, width: number, horizon: number, sun: number, radiu
     const x = random() * width;
     const v = random() ** 2;
     const top = horizon - radius * (0.15 + v * 3.5);
-    const size = radius * (0.3 + random() * 1.9);
+    const size = radius * (0.4 + random() * 2.1);
     for (let j = 0; j < 35; j++) {
       const t = random() * 2 - 1;
       const thickness = (1 - t * t) * size * 0.08;
-      ctx.fillStyle = j < 26 ? "#7b699328" : "#ffcca84a";
+      ctx.fillStyle = j < 26 ? "#79598337" : "#ffd3a976";
       ctx.fillRect(x + t * size, top + t * size * 0.034 + thickness * (random() - (j < 26 ? 0.9 : 0.1)),
-        size * random() * 0.45, 0.4 + random() * 1.35);
+        size * random() * 0.5, 0.65 + random() * 1.65);
     }
   }
 }
 
-// Small, irregular grains tie the washes and the crisp little sails together.
-function grain(ctx: Brush) {
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = 192;
-  const paper = tile.getContext("2d")!;
-  const pixels = paper.createImageData(192, 192);
-  const random = generator();
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    const tint = random() > 0.5 ? 255 : 0;
-    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = tint;
-    pixels.data[i + 3] = random() * 30;
-  }
-  paper.putImageData(pixels, 0, 0);
-  return ctx.createPattern(tile, "repeat")!;
+function measure(canvas: HTMLCanvasElement) {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  const section = canvas.parentElement!;
+  const space = parseFloat(getComputedStyle(section).paddingBottom);
+  const depth = space * 0.54;
+  return {
+    width, height, depth,
+    scale: Math.min(devicePixelRatio, 2, 2400 / width),
+    sun: width * (width < 640 ? 0.64 : 0.59),
+    radius: Math.min(width * 0.078, space * 0.125),
+    horizon: section.clientHeight - depth,
+    size: Math.min(space * 0.48, width * 0.245),
+  };
 }
 
-function painting(ctx: Brush, width: number, height: number, space: number, horizon: number) {
-  const random = generator();
-  const boat = sailboat();
-  const sun = width * (width < 640 ? 0.64 : 0.59);
-  const radius = Math.min(width * 0.078, space * 0.125);
-  const depth = space * 0.54;
-  const size = Math.min(space * 0.48, width * 0.245);
-  const sea = wash(ctx, horizon, horizon + depth * 1.7, [
+type Scene = ReturnType<typeof measure>;
+
+// Sample the colours of the sky and water just once. The sun, the cloud
+// edges and the horizon all break up into the same marks as the sails.
+async function seascape(scene: Scene, signal: AbortSignal) {
+  const { width, height, scale, horizon, depth, sun, radius } = scene;
+  const back = document.createElement("canvas");
+  back.width = Math.round(width * scale);
+  back.height = Math.round(height * scale);
+  const paper = back.getContext("2d", { alpha: false })!;
+  paper.scale(scale, scale);
+  paintSky(paper, width, horizon, sun, radius);
+  const bottom = horizon + depth * 1.7;
+  paper.fillStyle = wash(paper, horizon, bottom, [
     [0, "#c69191"], [0.07, "#8179a0"], [0.22, "#385e95"],
     [0.45, "#184477"], [0.77, "#0d2d54"], [1, "#0a1c34"],
   ]);
+  paper.fillRect(0, horizon, width, back.height / scale);
+  const reflection = paper.createRadialGradient(sun, horizon, 0, sun, horizon, radius * 2.6);
+  reflection.addColorStop(0, "#ffbe6eec");
+  reflection.addColorStop(0.5, "#ff986436");
+  reflection.addColorStop(1, "#ff926000");
+  paper.fillStyle = reflection;
+  paper.fillRect(0, horizon, width, depth);
+  const colors = paper.getImageData(0, 0, back.width, back.height).data;
 
-  const back = document.createElement("canvas");
-  back.width = ctx.canvas.width;
-  back.height = Math.ceil(horizon * ctx.getTransform().d);
-  const sky = back.getContext("2d")!;
-  sky.setTransform(ctx.getTransform());
-  paintSky(sky, width, horizon, sun, radius);
-  const texture = grain(ctx);
-  sky.fillStyle = texture;
-  sky.fillRect(0, 0, width, horizon);
-  ctx.drawImage(back, 0, 0, width, horizon);
+  // A darker ground peeks through the small gaps between the dots.
+  paper.fillStyle = wash(paper, 0, bottom, [
+    [0, "#0e305e"], [0.65 * horizon / bottom, "#2a5998"],
+    [0.9 * horizon / bottom, "#c58088"], [horizon / bottom, "#ff9657"],
+    [(horizon + depth * 0.16) / bottom, "#56538d"], [1, "#0a1c34"],
+  ]);
+  paper.fillRect(0, 0, width, back.height / scale);
+  const glow = paper.createRadialGradient(sun, horizon - radius, 0, sun, horizon - radius, 1.8 * radius);
+  glow.addColorStop(0, "#ffefac");
+  glow.addColorStop(0.6, "#ffbb50cb");
+  glow.addColorStop(1, "#ffae3b00");
+  paper.fillStyle = glow;
+  paper.fillRect(0, 0, width, bottom);
+  const random = generator();
+  const { points, tile } = paperGrain(random);
+  const unit = Math.max(1, width / 1130, bottom / 685);
+  let start = performance.now();
+  for (let top = 0; top < bottom; top += tile * unit) {
+    for (let left = 0; left < width; left += tile * unit) {
+      // Leave time for scrolling, and drop an outdated painting on resize.
+      if (performance.now() - start > 7) {
+        await new Promise(requestAnimationFrame);
+        if (signal.aborted) return;
+        start = performance.now();
+      }
+      for (let i = 0; i < points.length; i += 2) {
+        const x = left + points[i] * unit;
+        const y = top + points[i + 1] * unit;
+        if (x > width || y > bottom) continue;
+        const drift = unit * (2 + random() ** 5 * 9);
+        const sx = Math.floor((x + (random() - 0.5) * drift) * scale);
+        const sy = Math.floor((y + (random() - 0.5) * drift) * scale);
+        if (sx < 0 || sx >= back.width || sy < 0 || sy >= back.height) continue;
+        const offset = 4 * (sy * back.width + sx);
+        const light = Math.max(0, 1 - Math.abs(horizon - y) / depth);
+        const fade = Math.min(1, (bottom - y) / depth);
+        const tint = (random() - 0.5) * (15 + 28 * light) * fade;
+        const warmth = (random() - 0.5) * (8 + 28 * light) * fade;
+        const r = Math.round(colors[offset] + tint + warmth);
+        const g = Math.round(colors[offset + 1] + tint);
+        const b = Math.round(colors[offset + 2] + tint - warmth);
+        const dot = (colors[offset + 1] > 231 ? 1.13 : 0.96) + random() * 0.4;
+        dab(paper, `rgb(${r} ${g} ${b})`, x, y, dot * unit);
+      }
+    }
+  }
+  return back;
+}
 
-  // Smaller, more tightly packed brush strokes at the horizon. Each catches
-  // sunlight at a different point of its oscillation.
-  const waves = Array.from({ length: Math.round(width * 3.5) }, () => {
-    const z = 1.55 * random() ** 2;
-    const x = random() * width;
-    const length = (3 + 56 * z) * (0.5 + random());
-    const dark = random() < 0.54;
+// A ripple is a short cluster of dots. Stamp it at different depths, varying
+// its brightness with the swell instead of regenerating the grain every frame.
+function ripple(color: string, count: number) {
+  const image = document.createElement("canvas");
+  image.width = count * 4 + 4;
+  image.height = 10;
+  const ctx = image.getContext("2d")!;
+  const random = generator();
+  for (let i = 0; i < count; i++) {
+    dab(ctx, color, 4 + i * 4, 3 + random() * 4, 1.1 + random() * 1.8);
+  }
+  return image;
+}
+
+function painting(ctx: Brush, scene: Scene, back: HTMLCanvasElement, boat: HTMLCanvasElement) {
+  const { width, scale, horizon, depth, sun, radius, size } = scene;
+  const random = generator();
+  ctx.canvas.width = back.width;
+  ctx.canvas.height = back.height;
+  ctx.drawImage(back, 0, 0);
+  ctx.scale(scale, scale);
+
+  const ink = ripple("#081d49", 12);
+  const sky = ripple("#8cbafa", 9);
+  const peach = ripple("#ffc597", 7);
+  const gold = ripple("#ffae60", 4);
+  const glint = ripple("#fffbd0", 3);
+  const waves = Array.from({ length: Math.round(width * 1.65) }, () => {
+    const z = 1.55 * random() ** 1.8;
+    const brush = random() < 0.55 ? ink : z < 0.22 ? peach : sky;
     return {
-      x, z, length, phase: random() * 6.28, speed: 1.4 + random() * 2.6,
-      color: dark ? "#081d49" : z < 0.22 ? "#ffc08e" : "#75acf0",
-      alpha: (0.12 + random() * 0.5) * (1 - z / 1.55) ** 2,
-      weight: (0.4 + random() * 1.4) * (0.4 + z * 1.7),
+      brush, x: random() * width, y: horizon + z * depth,
+      phase: random() * 6.28, speed: 0.8 + random() * 2,
+      alpha: (0.22 + random() * 0.7) * (1 - z / 1.55) ** 2,
+      scale: (0.32 + z * 0.9) * (0.6 + random() * 0.8),
     };
   });
-  const glints = Array.from({ length: 950 }, () => {
+  const glints = Array.from({ length: 720 }, () => {
     const z = random() ** 2;
     return {
-      z, x: sun + (random() + random() - 1) * radius * (1.7 + z * 3.6),
-      length: (2 + random() * 12) * (0.65 + 2 * z),
-      phase: random() * 6.28, speed: random() * 3 + 2,
+      brush: random() < 0.6 ? glint : gold,
+      x: sun + (random() + random() - 1) * radius * (1.5 + z * 3.4),
+      y: horizon + z * depth, alpha: (1 - z) ** 1.55,
+      scale: (0.45 + z * 0.78) * (0.5 + random()),
+      phase: random() * 6.28, speed: random() * 2.5 + 1.8,
     };
   });
 
+  // Only the band crossed by the sails and moving water needs repainting.
+  const top = Math.floor((horizon - size) * scale);
+  const rows = Math.ceil((horizon + depth * 1.65) * scale) - top;
   return (time: number) => {
     const boatX = ((width * 0.23 + time * Math.max(7, width / 70) + size) % (width + 2 * size)) - size;
     const boatY = horizon + depth * 0.48 + 1.3 * Math.sin(2.4 * time);
-    // Restore only the band of sky crossed by the mast.
-    const band = Math.min(horizon, size);
-    ctx.drawImage(back, 0, back.height * (1 - band / horizon), back.width, back.height * band / horizon,
-      0, horizon - band, width, band);
-    ctx.fillStyle = sea;
-    ctx.fillRect(0, horizon, width, height - horizon);
+    ctx.drawImage(back, 0, top, back.width, rows, 0, top / scale, back.width / scale, rows / scale);
     for (const wave of waves) {
       const t = wave.phase + wave.speed * time;
-      const dx = 0.15 * Math.sin(t);
+      const dx = Math.sin(t) * wave.scale;
       ctx.globalAlpha = wave.alpha * (0.65 + 0.35 * Math.cos(t));
-      ctx.fillStyle = wave.color;
-      ctx.fillRect(wave.x + wave.length * dx, horizon + wave.z * depth + dx * wave.weight * 3,
-        wave.length, wave.weight);
+      ctx.drawImage(wave.brush, wave.x + dx * 5, wave.y + dx,
+        wave.brush.width * wave.scale, 8 * wave.scale);
     }
     for (const fleck of glints) {
       const t = fleck.phase + time * fleck.speed;
-      const power = Math.max(0, Math.sin(t));
-      if (!power) continue;
-      ctx.globalAlpha = power * (1 - fleck.z) ** 2;
-      ctx.fillStyle = power > 0.82 ? "#fffad5" : "#ffa360";
-      ctx.fillRect(fleck.x + Math.cos(t) * 6, horizon + fleck.z * depth,
-        fleck.length * power, 0.6 + fleck.z * 3);
+      const power = (Math.sin(t) + 1) / 2;
+      ctx.globalAlpha = power ** 2 * fleck.alpha;
+      ctx.drawImage(fleck.brush, fleck.x + Math.cos(t) * 4 - fleck.brush.width * fleck.scale / 2, fleck.y,
+        fleck.brush.width * fleck.scale, 9 * fleck.scale);
     }
     // Reflect narrow strips of the sail, displacing them with the swell.
     for (let i = 0; i < 32; i++) {
@@ -172,20 +266,19 @@ function painting(ctx: Brush, width: number, height: number, space: number, hori
     ctx.save();
     ctx.translate(boatX, boatY);
     ctx.rotate(0.025 * Math.sin(time * 1.7));
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(boat, -size / 2, -size * 111 / 120, size, size);
     ctx.restore();
-    ctx.globalAlpha = 0.5;
-    ctx.fillStyle = texture;
-    ctx.fillRect(0, horizon, width, height - horizon);
-    ctx.globalAlpha = 1;
   };
 }
 
 export function sunset(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const section = canvas.parentElement!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  // Generate the dots once so they move with the boat and its reflection.
+  let boat: HTMLCanvasElement | undefined;
+  let pending: AbortController | undefined;
   let draw: ((seconds: number) => void) | undefined;
   let visible = false;
   let seconds = 0;
@@ -207,23 +300,30 @@ export function sunset(canvas: HTMLCanvasElement) {
     if (visible && draw && !document.hidden && !reduced.matches) frame = requestAnimationFrame(tick);
   }
 
-  const resize = new ResizeObserver(() => {
-    const { clientWidth: w, clientHeight: h } = canvas;
-    if (!w || !h) return;
-    const space = parseFloat(getComputedStyle(section).paddingBottom);
-    const scale = Math.min(devicePixelRatio, 2, 2400 / w);
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    draw = painting(ctx, w, h, space, section.clientHeight - space * 0.54);
+  const resize = new ResizeObserver(async () => {
+    pending?.abort();
+    const scene = measure(canvas);
+    if (!scene.width || !scene.height) return;
+    pending = new AbortController();
+    const back = await seascape(scene, pending.signal);
+    if (!back) return;
+    boat ??= sailboat();
+    draw = painting(ctx, scene, back, boat);
     draw(seconds);
     play();
   });
 
+  // Start the painting just before the footer enters view. Keep it on
+  // return visits, and animate only while it is actually visible.
+  const prepare = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    prepare.disconnect();
+    resize.observe(canvas);
+  }, { rootMargin: "800px 0px" });
+  prepare.observe(canvas);
+
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible) resize.observe(canvas);
-    else resize.unobserve(canvas);
     play();
   });
   observer.observe(canvas);

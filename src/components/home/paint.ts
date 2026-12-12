@@ -25,3 +25,35 @@ export function generator() {
     return seed / 4294967296;
   };
 }
+
+// Keep the dots far enough apart to stay distinct. Wrap both axes so the
+// same pattern works for a single object or a tiled landscape.
+export function paperGrain(random: () => number, tile = 128) {
+  const grid = new Int32Array(tile * tile).fill(-1);
+  const points: number[] = [];
+  candidates: for (let n = 0; n < 90000; n++) {
+    const x = random() * tile;
+    const y = random() * tile;
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    for (let j = iy - 2; j <= iy + 2; j++) {
+      for (let i = ix - 2; i <= ix + 2; i++) {
+        const k = grid[((j + tile) % tile) * tile + (i + tile) % tile];
+        if (k < 0) continue;
+        const dx = Math.abs(x - points[k]);
+        const dy = Math.abs(y - points[k + 1]);
+        if (Math.min(dx, tile - dx) ** 2 + Math.min(dy, tile - dy) ** 2 < 1.64 ** 2) continue candidates;
+      }
+    }
+    grid[iy * tile + ix] = points.length;
+    points.push(x, y);
+  }
+  return { points, tile };
+}
+
+export function dab(ctx: Brush, color: Paint, x: number, y: number, radius: number) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
