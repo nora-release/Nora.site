@@ -1,61 +1,125 @@
 ---
-import "../styles/global.css";
+import { ArrowUpRight } from "lucide-react";
+import { rawContent } from "../../changelogs/en.md";
+import { getReleases, mergeChangelog } from "../lib/changelog";
 import { siteCopy as t } from "../lib/copy";
-import PageHead from "./page-head.astro";
-import { SiteHeader } from "./site-header";
-import SiteFooter from "./site-footer.astro";
+import { MarkdownContent } from "./markdown-content";
+import SitePage from "./site-page.astro";
 
-const meta = t.meta.changelog;
 const copy = t.changelog;
-const path = "/changelog";
-const changelogs = import.meta.glob("../../changelogs/*.md", { eager: true });
-const changelogModule = changelogs["../../changelogs/en.md"] as { Content: any };
-const Content = changelogModule.Content;
+const entries = mergeChangelog(rawContent(), await getReleases());
+const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <PageHead path={path} title={meta.title} description={meta.description} />
-  </head>
-  <body class="n-page">
-    <a class="skip-link" href="#main">{t.common.skipToContent}</a>
-    <SiteHeader
-      copy={t.header}
-      currentPath={path}
-      client:load
-    />
-
-    <main id="main" class="legal-page changelog-page">
-      <article class="legal-document changelog-document">
-        <div class="changelog-hero">
-          <div>
-            <p class="eyebrow">{copy.eyebrow}</p>
-            <h1>{copy.title}</h1>
-            <p class="legal-updated">{copy.intro}</p>
-          </div>
-        </div>
-
-        <div class="changelog-markdown">
-          <Content />
+<SitePage path="/changelog" meta={t.meta.changelog} heading={copy.title} intro={copy.intro}>
+  <div class="n-wrap changelog">
+    {entries.map(({ id, version, publishedAt, url, body }) => (
+      <article class="release" id={id}>
+        <header>
+          <h2>
+            <a href={`#${id}`} aria-label={`${copy.linkVersionLabel} ${version}`}>{version}</a>
+          </h2>
+          {publishedAt && <time datetime={publishedAt}>{date.format(new Date(publishedAt))}</time>}
+          {url && (
+            <a class="source" href={url} target="_blank" rel="noopener noreferrer">
+              {copy.viewOnGitHub} <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
+        </header>
+        <div class="notes">
+          <MarkdownContent value={body} />
         </div>
       </article>
-    </main>
+    ))}
+  </div>
+</SitePage>
 
-    <script define:vars={{ linkVersionLabel: copy.linkVersionLabel }}>
-      for (const heading of document.querySelectorAll(".changelog-markdown h1[id]")) {
-        if (heading.querySelector("a")) continue;
+<style>
+  .changelog {
+    padding-bottom: clamp(3rem, 6vw, 6rem);
+  }
 
-        const link = document.createElement("a");
-        link.href = `#${heading.id}`;
-        link.textContent = heading.textContent;
-        link.setAttribute("aria-label", `${linkVersionLabel} ${heading.textContent}`);
+  .release {
+    display: grid;
+    grid-template-columns: 30% minmax(0, 1fr);
+    padding-block: clamp(2rem, 3.5vw, 3.75rem);
+    scroll-margin-top: 4rem;
+  }
 
-        heading.textContent = "";
-        heading.append(link);
-      }
-    </script>
+  .release + .release {
+    border-top: 1px solid var(--rule);
+  }
 
-    <SiteFooter copy={t.footer} />
-  </body>
-</html>
+  header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+  }
+
+  h2 {
+    color: var(--ink);
+    font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.1 var(--font-serif);
+    letter-spacing: -0.035em;
+  }
+
+  .release:first-child h2,
+  .release:target h2,
+  a:hover {
+    color: var(--accent-ink);
+  }
+
+  .source {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--ink-soft);
+  }
+
+  .notes > :global(div) {
+    max-width: 43em;
+    padding-top: 0.3rem;
+    color: var(--ink-soft);
+    font-size: clamp(1rem, 1.18vw, 1.18rem);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  .notes :global(:is(h1, h2, h3, h4, h5, h6)) {
+    margin-block: 1.5rem 0.9rem;
+    color: var(--ink);
+    font: 400 1.55em/1.15 var(--font-serif);
+    letter-spacing: -0.025em;
+  }
+
+  .notes > :global(div > :first-child) { margin-top: 0; }
+  .notes > :global(div > :last-child) { margin-bottom: 0; }
+
+  .notes :global(strong) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .notes :global(li) {
+    margin-bottom: 0;
+    padding-left: 0.4em;
+  }
+
+  .notes :global(li + li) {
+    margin-top: 0.6em;
+  }
+
+  .notes :global(li::marker) {
+    color: var(--accent-ink);
+    font-size: 0.8em;
+  }
+
+  @media (max-width: 42rem) {
+    .release { grid-template-columns: 1fr; gap: 1rem; }
+    header { flex-flow: row wrap; align-items: center; justify-content: space-between; }
+    h2 { width: 100%; }
+  }
+</style>

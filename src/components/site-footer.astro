@@ -1,6 +1,5 @@
 ---
-import "../styles/home-chrome.css";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import type { FooterCopy } from "../lib/copy";
 import { appStoreUrl } from "../lib/site";
 
@@ -37,54 +36,36 @@ const groups = [
 ];
 ---
 
-<footer class={home ? "home-footer" : "border-t border-dashed border-[var(--rule)] bg-[var(--paper)]"}>
+<footer class="site-footer">
   <slot />
-  <div class={home ? "home-wrap home-footer-links" : "n-wrap grid gap-12 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]"}>
-    {home ? (
-      <div class="col-span-3 md:col-span-1">
-        <a href="/" class="home-footer-brand">Nora</a>
-        <p class="mt-2 max-w-56 leading-relaxed text-[var(--muted-foreground)]">{copy.description}</p>
-      </div>
-    ) : (
-      <div>
-        <a href="/" class="flex items-center gap-2.5">
-          <img src="/icon-192.png" alt="" class="h-8 w-8" />
-          <span class="font-semibold">nora<span class="text-[var(--muted-foreground)]">.app</span></span>
-        </a>
-        <p class="mt-4 max-w-xs text-[0.82rem] leading-relaxed text-[var(--muted-foreground)]">{copy.description}</p>
-        <a href={appStoreUrl} class="n-btn n-btn--ink mt-6 !h-9 !text-[0.8rem]">↓ {copy.appStoreButton}</a>
-        <p class="n-mono mt-3 text-xs text-[var(--muted-foreground)]">{copy.ctaText}</p>
-      </div>
-    )}
-    {
-      groups.map((group) => (
-        <nav aria-label={group.title}>
-          <p class={home ? "font-medium text-[var(--ink)]" : "text-xs text-[var(--muted-foreground)]"}>
-            {!home && <span class="text-[var(--accent-ink)]">/ </span>}{group.title}
-          </p>
-          <ul class={home ? "mt-3 space-y-2" : "mt-4 space-y-2.5 text-[0.82rem]"}>
-            {group.links.map((link) => (
-              <li>
-                <a href={link.href} class={home ? undefined : "n-link"}>
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ))
-    }
-  </div>
-  <div class={home ? "home-wrap border-t border-[var(--rule)]" : "n-rule"}>
-    <div class:list={["flex flex-wrap items-center justify-between gap-3 py-5 text-xs text-[var(--muted-foreground)]", !home && "n-wrap n-mono"]}>
-      <span>© {new Date().getFullYear()} Nora. {copy.copyright}</span>
-      {home ? (
-        <a href="#top" class="inline-flex items-center gap-1.5">
-          Back to top <ArrowUp size={14} strokeWidth={1.6} aria-hidden="true" />
-        </a>
-      ) : (
-        <span>made for macOS · $ nora --version</span>
+  <div class="n-wrap site-footer-links">
+    <div class="col-span-3 md:col-span-1">
+      <a href="/" class="site-footer-brand">Nora</a>
+      <p class="mt-2 max-w-56 leading-relaxed text-[var(--muted-foreground)]">{copy.description}</p>
+      {!home && (
+        <div class="mt-4">
+          <a href={appStoreUrl} class="inline-flex items-center gap-1.5 text-[var(--accent-ink)]">
+            {copy.appStoreButton} <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+          <p class="mt-1 text-xs text-[var(--muted-foreground)]">{copy.ctaText}</p>
+        </div>
       )}
     </div>
+    {groups.map((group) => (
+      <nav aria-label={group.title}>
+        <p class="font-medium text-[var(--ink)]">{group.title}</p>
+        <ul class="mt-3 space-y-2">
+          {group.links.map((link) => (
+            <li><a href={link.href}>{link.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+  </div>
+  <div class="n-wrap flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule)] py-5 text-xs text-[var(--muted-foreground)]">
+    <span>© {new Date().getFullYear()} Nora. {copy.copyright}</span>
+    <a href="#top" class="inline-flex items-center gap-1.5">
+      Back to top <ArrowUp size={14} strokeWidth={1.6} aria-hidden="true" />
+    </a>
   </div>
 </footer>

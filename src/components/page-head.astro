@@ -1,4 +1,5 @@
 ---
+import cursorGothic from "../assets/fonts/CursorGothic-Regular.woff2?url";
 import { siteUrl } from "../lib/site";
 
 interface Props {
@@ -14,8 +15,8 @@ const { description, path, robots = "index, follow", structuredData, title } = A
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0c" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fbfe" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1827" />
 <meta name="color-scheme" content="light dark" />
 <script is:inline>
   // Applies the reader's chosen theme before the first paint. The key is the
@@ -25,12 +26,7 @@ const { description, path, robots = "index, follow", structuredData, title } = A
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   } catch {}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link
-  rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap"
-/>
+<link rel="preload" href={cursorGothic} as="font" type="font/woff2" crossorigin />
 <meta name="format-detection" content="telephone=no" />
 <meta name="apple-mobile-web-app-title" content="Nora" />
 <meta name="robots" content={robots} />

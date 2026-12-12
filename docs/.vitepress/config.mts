@@ -11,22 +11,9 @@ export default defineConfig({
   cleanUrls: false,
   lastUpdated: false,
   appearance: true,
-  head: [
-    ["link", { rel: "icon", href: "/favicon.png", type: "image/png" }],
-    ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
-    ["link", { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" }],
-    [
-      "link",
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap",
-      },
-    ],
-  ],
+  head: [["link", { rel: "icon", href: "/favicon.png", type: "image/png" }]],
   sitemap: { hostname: `${site}/docs/` },
   themeConfig: {
-    logo: { src: "/icon-192.png", alt: "Nora" },
-    siteTitle: "nora.docs",
     nav: [
       { text: "Guide", link: "/guide/", activeMatch: "/guide/" },
       { text: "Features", link: "/features/", activeMatch: "/features/" },

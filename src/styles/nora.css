@@ -1,27 +1,30 @@
-/*
- * Nora's site language: a terminal page. Monospace text, thin rules,
- * bracketed buttons, figures in dashed frames, one warm accent.
- */
-
 @layer components {
   .n-page {
     overflow-x: clip;
     background: var(--paper);
     color: var(--ink);
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
   }
 
-  .n-wrap {
-    width: 100%;
-    max-width: 72rem;
-    margin-inline: auto;
-    padding-inline: 1rem;
+  .n-page :is(a, button, summary):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
   }
 
-  @media (min-width: 768px) {
-    .n-wrap {
-      padding-inline: 2rem;
+  .n-page button:enabled {
+    cursor: pointer;
+  }
+
+  .n-wrap, .home-wrap {
+    width: min(80.6%, 80rem);
+    margin-inline: auto;
+  }
+
+  @media (max-width: 64rem) {
+    .n-wrap, .home-wrap {
+      width: calc(100% - clamp(2.5rem, 9vw, 5rem));
     }
   }
 
@@ -52,66 +55,18 @@
     font-family: var(--font-mono);
   }
 
-  .n-sans {
-    font-family: var(--font-sans);
-  }
-
-  /* "01 / the app" above a heading. */
-  .n-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--muted-foreground);
-  }
-
-  .n-eyebrow b {
-    font-weight: 400;
-    color: var(--accent-ink);
-  }
-
-  .n-h1 {
-    font-family: var(--font-sans);
-    font-size: clamp(1.9rem, 4.2vw, 2.75rem);
-    line-height: 1.22;
-    letter-spacing: -0.02em;
-    font-weight: 600;
-  }
-
-  .n-lede {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-    line-height: 1.85;
-    color: var(--muted-foreground);
-    max-width: 36rem;
-  }
-
-  .n-rule {
-    border-top: 1px dashed var(--rule);
-  }
-
-  /* Buttons read as "[ ↓ Download for macOS ]". */
   .n-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    height: 2.75rem;
-    padding-inline: 0.9rem;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-weight: 500;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.75rem;
+    padding: 0.6em 1.2em;
     border: 1px solid var(--rule);
-    color: var(--ink);
-    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
-    white-space: nowrap;
-  }
-
-  .n-btn::before {
-    content: "[";
-    color: var(--muted-foreground);
-  }
-
-  .n-btn::after {
-    content: "]";
-    color: var(--muted-foreground);
+    border-radius: 0.2em;
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: background-color 180ms, border-color 180ms;
   }
 
   .n-btn:hover {
@@ -120,28 +75,18 @@
 
   .n-btn--ink {
     background: var(--ink);
-    border-color: var(--ink);
+    border-color: transparent;
     color: var(--paper);
   }
 
-  .n-btn--ink::before,
-  .n-btn--ink::after {
-    color: color-mix(in oklab, var(--paper) 55%, var(--ink));
-  }
-
   .n-btn--ink:hover {
-    background: var(--accent-ink);
-    border-color: var(--accent-ink);
-    color: var(--accent-foreground);
+    background: var(--ink-soft);
+    border-color: transparent;
   }
 
-  .n-btn--line {
-    background: transparent;
-  }
-
-  .n-btn .n-btn-meta {
-    font-size: 0.72rem;
-    opacity: 0.65;
+  .n-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
   }
 
   /* The summit sits just below the copy, 72% down the opening screen. */
@@ -190,17 +135,17 @@
   }
 
   .n-hero-title {
-    font-family: "EB Garamond", Georgia, serif;
-    font-size: clamp(2.75rem, min(9.5vw, 11.65svh), 9rem);
+    font-family: var(--font-serif);
+    font-size: clamp(2.75rem, min(7.4vw, 10.5svh), 8rem);
     font-weight: 400;
-    line-height: 1;
+    line-height: 1.08;
     letter-spacing: -0.035em;
     text-wrap: balance;
   }
 
   .n-hero-lede {
     margin-top: clamp(1.1rem, 4.65svh, 3.25rem);
-    max-width: 26em;
+    max-width: 30em;
     font-size: clamp(1rem, 2.04svh, 1.5rem);
     line-height: 1.5;
     letter-spacing: -0.012em;
@@ -261,6 +206,19 @@
     }
     .n-hero-btn {
       padding-inline: clamp(0.5rem, 8vw - 1.1rem, 1.2rem);
+    }
+  }
+
+  @media (max-width: 32rem) and (max-height: 40rem) {
+    .n-hero-title {
+      font-size: clamp(1.875rem, 9.5vw, 2.5rem);
+    }
+    .n-hero-lede {
+      font-size: 0.875rem;
+      margin-top: 1rem;
+    }
+    .n-hero-actions {
+      margin-top: 1rem;
     }
   }
 
@@ -333,12 +291,10 @@
 
   .n-nav-hero-row {
     padding-inline: clamp(1.25rem, 50vw - 23rem, 9.7vw);
-    /* Move only the controls, keeping the header's 4rem layout height. */
-    translate: 0 clamp(0rem, min(7svh, 4vw) - 2rem, 2.75rem);
   }
 
   .n-nav-wordmark {
-    font-family: "EB Garamond", Georgia, serif;
+    font-family: var(--font-serif);
     font-size: clamp(1.65rem, 1.8vw, 2.25rem);
     line-height: 1;
   }
@@ -368,18 +324,5 @@
     background: var(--card);
     font-family: var(--font-sans);
     box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.45);
-  }
-
-  .n-link {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-    text-decoration-color: var(--rule);
-    transition: text-decoration-color 120ms ease, color 120ms ease;
-  }
-
-  .n-link:hover {
-    color: var(--ink);
-    text-decoration-color: var(--accent-ink);
   }
 }

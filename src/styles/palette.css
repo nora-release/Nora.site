@@ -1,0 +1,12 @@
+/* Astro and VitePress use the same colours in the reader's chosen scheme. */
+:root {
+  --paper: light-dark(#f9fbfe, #0c1827);
+  --ink: light-dark(#152d49, #f1f7ff);
+  --ink-soft: light-dark(#3e5670, #c4d5e7);
+  --muted-foreground: light-dark(#526982, #a0b7d0);
+  --rule: light-dark(#d5e1ec, #2c4057);
+  --accent-ink: light-dark(#2269a8, #89c7ff);
+  --home-sky: light-dark(#e3effb, #132b44);
+  --card: light-dark(#fff, #102136);
+  --secondary: light-dark(#edf4fb, #172b41);
+}

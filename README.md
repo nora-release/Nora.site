@@ -50,8 +50,20 @@ continue to emit the standalone Node server under `dist/server/entry.mjs`.
 - `src/pages/`: Astro routes and API endpoints
 - `src/components/`: page sections and interactive React components
 - `src/lib/`: i18n, translations, downloads, and shared site config
-- `changelogs/`: localized changelog markdown
+- `changelogs/`: archived release notes
 - `public/`: static assets served by the site
+
+## Changelog
+
+Publish a stable release with a version tag such as `v0.1.0` and Markdown notes
+in [Nora.release](https://github.com/nora-release/Nora.release/releases).
+The first visit to `/changelog` after 15 minutes checks for updates. New releases
+need no site deployment. Drafts, prereleases and empty notes are skipped.
+
+The server keeps the latest successful response in memory and shares it through
+Runtime Cache on Vercel. If GitHub is unavailable, the page uses the cached notes
+when available and always includes `changelogs/en.md`. Its descriptions and
+version links take precedence for historical entries. The file is never rewritten.
 
 ## Auth
 
@@ -113,3 +125,6 @@ Standalone Node builds retain the existing upload flow without requiring Blob.
 ## License
 
 Source code is available under the [MIT License](LICENSE).
+The local preview uses [Cursor Gothic](https://github.com/imjac0b/CursorGothic/tree/434ce5d450bffa46a5d5ba292df9b4042fc87380)
+by kimera. The font files carry a separate copyright notice. The source repository
+does not specify a web font license.

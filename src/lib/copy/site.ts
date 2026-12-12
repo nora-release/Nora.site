@@ -129,7 +129,6 @@ export const siteCopy = {
       description: "Start with the workflow, provider, or desktop behavior that most needs attention.",
       title: "No matching feedback yet.",
     },
-    eyebrow: "feedback",
     form: {
       attachmentHelp: "Upload screenshots, logs, or short clips. Up to 5 files, 5 MB each.",
       attachmentsLabel: "Attachments",
@@ -150,6 +149,8 @@ export const siteCopy = {
       "Tell us what Nora should do next. Post ideas and bugs, vote on what matters to you, and follow what gets picked up.",
     listTitle: "Feedback",
     loading: "Loading feedback...",
+    loadFailed: "Couldn’t load feedback.",
+    retry: "Try again",
     searchPlaceholder: "Search feedback",
     signInPanel: {
       description: "Use GitHub to post requests and vote. Public feedback remains visible to everyone.",
@@ -310,7 +311,6 @@ export const siteCopy = {
   },
   legal: {
     privacy: {
-      eyebrow: "privacy",
       title: "Privacy Policy",
       updated: "Last updated: November 18, 2026",
       sections: [
@@ -398,7 +398,6 @@ export const siteCopy = {
       ],
     },
     support: {
-      eyebrow: "support",
       title: "Support",
       updated: "Help for Nora on macOS.",
       sections: [
@@ -461,7 +460,6 @@ export const siteCopy = {
       ],
     },
     terms: {
-      eyebrow: "terms",
       title: "Terms of Use",
       updated: "Last updated: November 18, 2026",
       sections: [
@@ -526,9 +524,9 @@ export const siteCopy = {
   },
   changelog: {
     description: "What changed in each version of Nora.",
-    eyebrow: "changelog",
     intro: "What changed in each version of Nora. Updates arrive inside the app.",
     linkVersionLabel: "Link to version",
+    viewOnGitHub: "View on GitHub",
     title: "Changelog",
   },
 } satisfies SiteCopy;

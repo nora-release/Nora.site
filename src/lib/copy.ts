@@ -139,7 +139,6 @@ export type FeedbackPageCopy = {
     description: string;
     title: string;
   };
-  eyebrow: string;
   form: {
     attachmentHelp: string;
     attachmentsLabel: string;
@@ -159,6 +158,8 @@ export type FeedbackPageCopy = {
   intro: string;
   listTitle: string;
   loading: string;
+  loadFailed: string;
+  retry: string;
   searchPlaceholder: string;
   signInPanel: {
     description: string;
@@ -186,7 +187,6 @@ export type FeedbackPageCopy = {
 };
 
 export type LegalPageCopy = {
-  eyebrow: string;
   title: string;
   updated: string;
   sections: Array<{
@@ -203,9 +203,9 @@ type PageMeta = {
 export type SiteCopy = {
   changelog: {
     description: string;
-    eyebrow: string;
     intro: string;
     linkVersionLabel: string;
+    viewOnGitHub: string;
     title: string;
   };
   common: {

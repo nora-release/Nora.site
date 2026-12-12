@@ -1,97 +1,60 @@
 @import 'tailwindcss';
+@import './fonts.css';
+@import './palette.css';
 @import './nora.css';
+@import './site-chrome.css';
+@import './feedback.css';
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Nora: ink on paper. Light is paper and ink; dark is the same drawing at night. */
 :root {
-  --paper: #f6f4ee;
-  --ink: #141413;
-  --ink-soft: #3a3a37;
-  --rule: #d8d4c8;
-  --accent-ink: #d9472f;
-
   --background: var(--paper);
   --foreground: var(--ink);
-  --card: #fbfaf6;
   --card-foreground: var(--ink);
-  --popover: #fbfaf6;
+  --popover: var(--card);
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--paper);
-  --secondary: #ebe8df;
   --secondary-foreground: var(--ink);
-  --muted: #ebe8df;
-  --muted-foreground: #6b6862;
+  --muted: var(--secondary);
   --accent: var(--accent-ink);
-  --accent-foreground: #fff8f4;
-  --destructive: #c4321c;
-  --destructive-foreground: #fff8f4;
+  --accent-foreground: var(--paper);
+  --destructive: light-dark(#b83129, #ffab9d);
+  --destructive-foreground: var(--paper);
   --border: var(--rule);
-  --input: #ebe8df;
-  --ring: #8a867c;
+  --input: var(--secondary);
+  --ring: var(--accent-ink);
   --chart-1: #d9472f;
   --chart-2: #2f7d72;
   --chart-3: #3b4f7a;
   --chart-4: #c99a2e;
   --chart-5: #b5602a;
-  --radius: 0rem;
-  --sidebar: #f0ede5;
+  --radius: 0.5rem;
+  --sidebar: var(--card);
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--ink);
   --sidebar-primary-foreground: var(--paper);
-  --sidebar-accent: #e5e1d6;
+  --sidebar-accent: var(--secondary);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--rule);
-  --sidebar-ring: #8a867c;
+  --sidebar-ring: var(--ring);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --paper: #0d0d0c;
-  --ink: #ecebe6;
-  --ink-soft: #c2c0b8;
-  --rule: #2a2a27;
-  --accent-ink: #f0674d;
-  --card: #131312;
-  --popover: #131312;
-  --secondary: #1b1b19;
-  --muted: #1b1b19;
-  --muted-foreground: #8f8c84;
-  --accent-foreground: #140805;
-  --input: #1b1b19;
-  --ring: #6b6862;
-  --sidebar: #111110;
-  --sidebar-accent: #1f1f1d;
-  --sidebar-ring: #6b6862;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0d0d0c;
-    --ink: #ecebe6;
-    --ink-soft: #c2c0b8;
-    --rule: #2a2a27;
-    --accent-ink: #f0674d;
-    --card: #131312;
-    --popover: #131312;
-    --secondary: #1b1b19;
-    --muted: #1b1b19;
-    --muted-foreground: #8f8c84;
-    --accent-foreground: #140805;
-    --input: #1b1b19;
-    --ring: #6b6862;
-    --sidebar: #111110;
-    --sidebar-accent: #1f1f1d;
-    --sidebar-ring: #6b6862;
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: var(--font-site);
+  --font-serif: var(--font-site);
+  --font-mono: var(--font-site);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -146,111 +109,5 @@
 @layer components {
   .skip-link {
     @apply sr-only focus:not-sr-only focus:fixed focus:left-6 focus:top-6 focus:z-[100] focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-background;
-  }
-
-  /* Legal, support and changelog pages: a document set on paper. */
-  .legal-page {
-    @apply min-h-screen px-5 pb-24 pt-16 md:px-8 md:pt-24;
-  }
-
-  .legal-document {
-    @apply mx-auto max-w-3xl;
-  }
-
-  .legal-document .eyebrow {
-    @apply mb-5 inline-flex items-center gap-2 text-xs lowercase tracking-[0.04em] text-muted-foreground;
-    font-family: var(--font-mono);
-  }
-
-  .legal-document .eyebrow::before {
-    content: "~ /";
-    color: var(--accent-ink);
-  }
-
-  .legal-document h1 {
-    @apply mb-4 text-[clamp(2.25rem,5vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground;
-    font-family: var(--font-sans);
-  }
-
-  .legal-updated {
-    @apply mb-14 text-xs text-muted-foreground;
-    font-family: var(--font-mono);
-  }
-
-  .legal-document section {
-    @apply border-t border-dashed py-8;
-    border-color: var(--rule);
-  }
-
-  .legal-document h2 {
-    @apply mb-4 text-lg font-semibold text-foreground;
-  }
-
-  .legal-document p {
-    @apply text-[0.98rem] leading-8;
-    font-family: var(--font-sans);
-    color: var(--ink-soft);
-  }
-
-  .legal-document a {
-    @apply text-foreground underline underline-offset-4;
-    text-decoration-color: var(--accent-ink);
-  }
-
-  .changelog-document {
-    @apply max-w-3xl;
-  }
-
-  .changelog-hero {
-    @apply mb-14 flex flex-col gap-6;
-  }
-
-  .changelog-hero .legal-updated {
-    @apply mb-0;
-  }
-
-  .changelog-markdown {
-    @apply border-t border-dashed;
-    border-color: var(--rule);
-  }
-
-  .changelog-markdown h1 {
-    @apply relative mb-6 pt-10 text-[clamp(1.5rem,3vw,2rem)] font-semibold leading-none text-foreground;
-    font-family: var(--font-mono);
-  }
-
-  .changelog-markdown h1::before {
-    content: "# ";
-    color: var(--accent-ink);
-  }
-
-  .changelog-markdown h1 a {
-    @apply text-foreground no-underline;
-  }
-
-  .changelog-markdown h1 a:hover {
-    color: var(--accent-ink);
-  }
-
-  .changelog-markdown h1:not(:first-child) {
-    @apply mt-10 border-t border-dashed;
-    border-color: var(--rule);
-  }
-
-  .changelog-markdown ul {
-    @apply space-y-3 pb-2;
-  }
-
-  .changelog-markdown li {
-    @apply relative pl-6 text-[0.98rem] leading-7;
-    font-family: var(--font-sans);
-    color: var(--ink-soft);
-  }
-
-  .changelog-markdown li::before {
-    content: "—";
-    @apply absolute left-0 top-0;
-    color: var(--accent-ink);
-    font-family: var(--font-mono);
   }
 }

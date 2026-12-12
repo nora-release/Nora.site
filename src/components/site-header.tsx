@@ -16,7 +16,7 @@ type SessionUser = {
 type SiteHeaderProps = {
   copy: HeaderCopy;
   currentPath?: string;
-  /** Use the homepage navigation over the opening scene. */
+  /** Use white navigation until the opening scene scrolls away. */
   overHero?: boolean;
 };
 
@@ -96,14 +96,12 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
     { label: copy.nav.feedback, href: "/feedback", path: "/feedback" },
   ];
   const userLabel = sessionUser?.name || sessionUser?.email || "Nora";
-  const backdrop = overHero && isMobileMenuOpen ? "paper" : heroBackdrop;
-  const menuRow = overHero
-    ? "home-menu-row"
-    : "flex min-h-14 items-center justify-between border-t border-dashed border-[var(--rule)] py-4";
+  const backdrop = !overHero || isMobileMenuOpen ? "paper" : heroBackdrop;
+  const isCurrent = (path: string) => currentPath === path || currentPath.startsWith(`${path}/`);
 
   useEffect(() => {
     if (!overHero) return;
-    const heroCopy = document.querySelector("[data-hero] .n-hero-copy");
+    const heroCopy = document.querySelector("[data-hero] .n-hero-copy, .page-intro-copy");
     if (!heroCopy) return;
 
     // Blur the headline as it passes behind the links, then switch to
@@ -128,19 +126,19 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setIsMobileMenuOpen(false);
     };
-    const desktop = overHero ? window.matchMedia("(min-width: 48rem)") : null;
+    const desktop = window.matchMedia("(min-width: 48rem)");
     const closeOnDesktop = () => {
-      if (desktop?.matches) setIsMobileMenuOpen(false);
+      if (desktop.matches) setIsMobileMenuOpen(false);
     };
-    desktop?.addEventListener("change", closeOnDesktop);
+    desktop.addEventListener("change", closeOnDesktop);
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      desktop?.removeEventListener("change", closeOnDesktop);
+      desktop.removeEventListener("change", closeOnDesktop);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isMobileMenuOpen, overHero]);
+  }, [isMobileMenuOpen]);
 
   const signInWithGitHub = async () => {
     if (isLoginPending || sessionUser) return;
@@ -170,54 +168,30 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
   return (
     <>
       <nav
-        className={`sticky top-0 z-[90] ${
-          overHero
-            ? (backdrop === "paper" ? "home-nav" : "home-nav n-nav-hero")
-            : "bg-[color-mix(in_oklab,var(--paper)_88%,transparent)] font-mono backdrop-blur"
-        }`}
+        className={`sticky top-0 z-[90] site-nav${backdrop === "paper" ? "" : " n-nav-hero"}`}
         data-backdrop={backdrop}
         aria-label={copy.primaryNavigationAria}
       >
-        <div className={`flex h-16 items-center justify-between ${
-          overHero ? "n-nav-hero-row md:grid md:grid-cols-[1fr_auto_1fr]" : "n-wrap gap-6"
-        }`}>
-          <a href="/" className="flex items-center gap-2.5 justify-self-start" aria-label={copy.homeAria}>
-            {overHero ? (
-              <span className="n-nav-wordmark">Nora</span>
-            ) : (
-              <>
-                <img src="/icon-192.png" alt={copy.logoAlt} className="h-7 w-7" />
-                <span className="text-[0.95rem] font-semibold">
-                  nora<span className="font-normal text-[var(--muted-foreground)]">.app</span>
-                </span>
-              </>
-            )}
+        <div className="n-nav-hero-row flex h-16 items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
+          <a href="/" className="n-nav-wordmark justify-self-start" aria-label={copy.homeAria}>
+            Nora
           </a>
 
-          <div className={`hidden items-center justify-center md:flex ${
-            overHero ? "gap-[min(2.4vw,3rem)]" : "flex-1 gap-6 text-[0.82rem] text-[var(--ink-soft)]"
-          }`}>
-            {navLinks.map((item) => {
-              const isActive = currentPath === item.path;
-
-              return (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  className={overHero
-                    ? "transition-opacity hover:opacity-75"
-                    : `transition-colors hover:text-[var(--ink)] ${isActive ? "text-[var(--accent-ink)]" : ""}`}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  {!overHero && <span className="text-[var(--muted-foreground)]">/ </span>}
-                  {item.label}
-                </a>
-              );
-            })}
+          <div className="hidden items-center justify-center gap-[min(2.4vw,3rem)] md:flex">
+            {navLinks.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                className="transition-opacity hover:opacity-75"
+                aria-current={isCurrent(item.path) ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          <div className={`hidden items-center md:flex ${overHero ? "justify-self-end gap-[0.5em] [&_svg]:size-[1em]" : "gap-4"}`}>
-            {(!overHero || !isMobileMenuOpen) && <ThemeToggle label={copy.themeAria} />}
+          <div className="hidden items-center justify-self-end gap-[0.5em] md:flex [&_svg]:size-[1em]">
+            {!isMobileMenuOpen && <ThemeToggle label={copy.themeAria} />}
 
             {sessionUser ? (
               <button
@@ -239,16 +213,14 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
                 onClick={handleAuthAction}
                 disabled={isAuthLoading || isLoginPending}
                 aria-label={copy.login}
-                title={overHero ? copy.login : undefined}
-                className={overHero
-                  ? "grid size-8 place-items-center text-[var(--ink-soft)] hover:text-[var(--accent-ink)] disabled:opacity-60"
-                  : "text-[0.82rem] text-[var(--ink-soft)] hover:text-[var(--ink)] disabled:opacity-60"}
+                title={copy.login}
+                className="grid size-8 place-items-center text-[var(--ink-soft)] hover:text-[var(--accent-ink)] disabled:opacity-60"
               >
-                {overHero ? <UserRound aria-hidden="true" /> : copy.login}
+                <UserRound aria-hidden="true" />
               </button>
             )}
 
-            <a href="/#download" className={overHero ? "n-nav-download" : "n-btn n-btn--ink !h-9 !px-3 !text-[0.8rem]"}>
+            <a href="/#download" className="n-nav-download">
               {copy.nav.download}
             </a>
           </div>
@@ -299,7 +271,7 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
             />
 
             <motion.div
-              className={`absolute left-0 right-0 top-16 border-b border-[var(--rule)] bg-[var(--paper)] ${overHero ? "home-menu" : "font-mono"}`}
+              className="site-menu absolute left-0 right-0 top-16 border-b border-[var(--rule)] bg-[var(--paper)]"
               role="dialog"
               aria-modal="true"
               aria-label={copy.primaryNavigationAria}
@@ -308,23 +280,21 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
               exit={{ y: -12, opacity: 0 }}
               transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className={overHero ? "home-wrap" : "n-wrap pb-6 pt-1 text-[0.95rem]"}>
+              <div className="n-wrap">
                 {navLinks.map((item) => (
                   <a
                     key={item.label}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className={menuRow}
+                    className="site-menu-row"
+                    aria-current={isCurrent(item.path) ? "page" : undefined}
                   >
-                    <span>
-                      {!overHero && <span className="text-[var(--muted-foreground)]">/ </span>}
-                      {item.label}
-                    </span>
+                    {item.label}
                     <ChevronRight className="h-4 w-4 text-[var(--muted-foreground)]" aria-hidden="true" />
                   </a>
                 ))}
 
-                <div className={menuRow}>
+                <div className="site-menu-row">
                   <span>{copy.themeAria}</span>
                   <ThemeToggle label={copy.themeAria} />
                 </div>
@@ -336,7 +306,7 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
                     handleAuthAction();
                   }}
                   disabled={isAuthLoading || isLoginPending}
-                  className={`${menuRow} w-full text-left disabled:opacity-60`}
+                  className="site-menu-row w-full text-left disabled:opacity-60"
                 >
                   {sessionUser ? (
                     <span className="flex min-w-0 items-center gap-3">
@@ -358,7 +328,7 @@ export function SiteHeader({ copy, currentPath = "/", overHero = false }: SiteHe
                 <a
                   href="/#download"
                   onClick={closeMobileMenu}
-                  className={overHero ? "n-nav-download mt-4" : "n-btn n-btn--ink mt-4 w-full justify-center"}
+                  className="n-nav-download mt-4"
                 >
                   {copy.nav.download}
                 </a>

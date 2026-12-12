@@ -1,39 +1,13 @@
-/* The homepage has its own palette. Keep document and feedback pages independent. */
 @layer components {
   .n-home {
-    --home-serif: "EB Garamond", Georgia, serif;
+    --home-serif: var(--font-serif);
     --home-sans: var(--font-sans);
-    --paper: light-dark(#f9fbfe, #0c1827);
-    --ink: light-dark(#152d49, #f1f7ff);
-    --ink-soft: light-dark(#3e5670, #c4d5e7);
-    --muted-foreground: light-dark(#526982, #a0b7d0);
-    --rule: light-dark(#d5e1ec, #2c4057);
-    --accent-ink: light-dark(#2269a8, #89c7ff);
-    --home-sky: light-dark(#e3effb, #132b44);
     --home-space: clamp(4.5rem, 8vw, 9rem);
-    font-family: var(--home-sans);
-    letter-spacing: -0.01em;
-  }
-
-  .home-wrap {
-    width: min(80.6%, 80rem);
-    margin-inline: auto;
-  }
-
-  @media (max-width: 64rem) {
-    .home-wrap {
-      width: calc(100% - clamp(2.5rem, 9vw, 5rem));
-    }
   }
 
   .home-section {
     padding-block: var(--home-space);
     scroll-margin-block-start: 3rem;
-  }
-
-  .n-home :is(a, button, summary):focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 5px;
   }
 
   .home-title {

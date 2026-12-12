@@ -238,10 +238,13 @@ function painting(ctx: Brush, scene: Scene, back: HTMLCanvasElement, boat: HTMLC
   // Only the band crossed by the sails and moving water needs repainting.
   const top = Math.floor((horizon - size) * scale);
   const rows = Math.ceil((horizon + depth * 1.65) * scale) - top;
+  const waterline = horizon + depth * 0.48;
+  const stripHeight = 2;
   return (time: number) => {
     const boatX = ((width * 0.23 + time * Math.max(7, width / 70) + size) % (width + 2 * size)) - size;
-    const boatY = horizon + depth * 0.48 + 1.3 * Math.sin(2.4 * time);
+    const boatY = waterline + 1.3 * Math.sin(2.4 * time);
     ctx.drawImage(back, 0, top, back.width, rows, 0, top / scale, back.width / scale, rows / scale);
+    ctx.save();
     for (const wave of waves) {
       const t = wave.phase + wave.speed * time;
       const dx = Math.sin(t) * wave.scale;
@@ -256,17 +259,18 @@ function painting(ctx: Brush, scene: Scene, back: HTMLCanvasElement, boat: HTMLC
       ctx.drawImage(fleck.brush, fleck.x + Math.cos(t) * 4 - fleck.brush.width * fleck.scale / 2, fleck.y,
         fleck.brush.width * fleck.scale, 9 * fleck.scale);
     }
-    // Reflect narrow strips of the sail, displacing them with the swell.
+    // Anchor the strips to the water and keep them touching. Subpixel gaps
+    // would otherwise open and close in unison as the boat bobs.
+    ctx.imageSmoothingQuality = "high";
     for (let i = 0; i < 32; i++) {
       const sway = Math.sin(i * 7.2 + time * 2.6) * (i + 4) * 0.7;
-      ctx.globalAlpha = 0.62 * (1 - i / 32) ** 2;
-      ctx.drawImage(boat, 0, 432 - i * 13, 480, 10, boatX - size / 2 + sway, boatY + i * 2, size, 1.8);
+      ctx.globalAlpha = 0.56 * (1 - i / 32) ** 2;
+      ctx.drawImage(boat, 0, 432 - i * 13, 480, 10,
+        boatX - size / 2 + sway, waterline + i * stripHeight, size, stripHeight);
     }
     ctx.globalAlpha = 1;
-    ctx.save();
     ctx.translate(boatX, boatY);
     ctx.rotate(0.025 * Math.sin(time * 1.7));
-    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(boat, -size / 2, -size * 111 / 120, size, size);
     ctx.restore();
   };

@@ -2,55 +2,30 @@
 
 import {
   ArrowLeft,
-  Bug,
   Download,
   ExternalLink,
-  Lightbulb,
   Loader2,
   MessageSquare,
   Paperclip,
   ShieldCheck,
-  ThumbsDown,
-  ThumbsUp,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { authClient } from "../lib/auth-client";
 import type { FeedbackPageCopy } from "../lib/copy";
+import {
+  FeedbackMeta,
+  FeedbackUnavailable,
+  FeedbackVotes,
+  type FeedbackAuthor,
+  type FeedbackItem,
+} from "./feedback-item";
 import { MarkdownContent } from "./markdown-content";
-
-type FeedbackCategory = "feature" | "bug";
-type FeedbackStatus = "open" | "promoted" | "closed";
-
-type FeedbackAuthor = {
-  avatarUrl: string;
-  githubId: string;
-  htmlUrl: string;
-  login: string;
-  name: string;
-};
 
 type FeedbackIssue = {
   issueNumber: number;
   repo: string;
   url: string;
-};
-
-type FeedbackItem = {
-  attachmentCount: number;
-  author: FeedbackAuthor;
-  category: FeedbackCategory;
-  createdAt: string;
-  description: string;
-  downvotes: number;
-  id: string;
-  messageCount: number;
-  score: number;
-  status: FeedbackStatus;
-  title: string;
-  updatedAt: string;
-  upvotes: number;
-  userVote: -1 | 0 | 1;
 };
 
 type FeedbackMessage = {
@@ -135,13 +110,18 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
       });
       const data = await response.json();
 
+      if (response.status === 404) {
+        setDetail(null);
+        return;
+      }
       if (!response.ok) {
         throw new Error(data.error ?? "Failed to load feedback.");
       }
 
       setDetail(data.detail ?? null);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load feedback.");
+    } catch {
+      setDetail(null);
+      setError(copy.loadFailed);
     } finally {
       setIsDetailLoading(false);
     }
@@ -282,13 +262,12 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
 
   const isSignedIn = Boolean(sessionUser);
   const item = detail?.item;
-  const Icon = item?.category === "bug" ? Bug : Lightbulb;
   const isVotePending = item ? pendingVoteId === item.id : false;
 
   return (
-    <div className="n-wrap pb-24 pt-12 md:pt-16">
+    <div className="n-wrap feedback pt-10 md:pt-16">
       <a
-        href={"/feedback"}
+        href="/feedback"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -296,31 +275,23 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
       </a>
 
       {isDetailLoading ? (
-        <div className="mt-12 flex min-h-64 items-center justify-center gap-3 border border-border/70 bg-card/20 text-sm text-muted-foreground">
+        <div className="mt-12 flex min-h-64 items-center justify-center gap-3 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           {copy.loading}
         </div>
+      ) : !detail && error ? (
+        <FeedbackUnavailable copy={copy} retry={loadDetail} />
       ) : !detail || !item ? (
-        <div className="mt-12 border border-border/70 bg-card/20 p-8">
-          <h1 className="text-2xl font-semibold text-foreground">{copy.empty.title}</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">{error ?? copy.empty.description}</p>
+        <div className="mt-12 py-10">
+          <h1 className="font-serif text-4xl">{copy.empty.title}</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{copy.empty.description}</p>
         </div>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <main className="space-y-6">
-            <article className="border border-border/70 bg-card/25 p-5 md:p-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex h-7 items-center gap-2 border border-border/70 px-2 text-xs text-muted-foreground">
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {copy.categories[item.category]}
-                </span>
-                <span className="inline-flex h-7 items-center border border-border/70 px-2 text-xs text-muted-foreground">
-                  {copy.status[item.status]}
-                </span>
-                <span className="text-xs text-muted-foreground">{formatDate(item.updatedAt)}</span>
-              </div>
-
-              <h1 className="mt-5 max-w-4xl text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
+        <div className="feedback-layout mt-8">
+          <div className="min-w-0 space-y-10">
+            <article>
+              <FeedbackMeta copy={copy} item={item} date={formatDate(item.updatedAt)} />
+              <h1 className="mt-5 font-serif text-4xl leading-[1.06] tracking-tight md:text-6xl">
                 {item.title}
               </h1>
 
@@ -329,8 +300,8 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
               </div>
 
               {detail.attachments.length > 0 && (
-                <div className="mt-7 border border-border/70 bg-background/50 p-4">
-                  <h2 className="inline-flex items-center gap-2 text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                <div className="mt-7">
+                  <h2 className="inline-flex items-center gap-2 text-base font-medium">
                     <Paperclip className="h-4 w-4" aria-hidden="true" />
                     {copy.detail.attachments}
                   </h2>
@@ -339,7 +310,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                       <a
                         key={attachment.id}
                         href={attachment.url}
-                        className="flex items-center justify-between gap-3 border border-border/70 bg-card/30 px-3 py-2 text-sm transition-colors hover:border-foreground/40 hover:text-foreground"
+                        className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2 text-sm transition-colors hover:border-foreground/40 hover:text-foreground"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-foreground">{attachment.fileName}</span>
@@ -360,7 +331,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                     href={detail.issue.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
+                    className="n-btn n-btn--ink"
                   >
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     {copy.detail.issueLink} #{detail.issue.issueNumber}
@@ -370,7 +341,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                     type="button"
                     onClick={promote}
                     disabled={isPromoting}
-                    className="inline-flex h-11 items-center gap-2 bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="n-btn n-btn--ink"
                   >
                     {isPromoting ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -390,9 +361,9 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
               </div>
             </article>
 
-            <section className="border border-border/70 bg-card/25">
-              <div className="flex items-center justify-between border-b border-border/70 p-5">
-                <h2 className="inline-flex items-center gap-2 text-xl font-semibold text-foreground">
+            <section className="border-t">
+              <div className="flex items-center justify-between py-6">
+                <h2 className="inline-flex items-center gap-2 feedback-heading">
                   <MessageSquare className="h-5 w-5" aria-hidden="true" />
                   {copy.detail.comments}
                 </h2>
@@ -400,20 +371,20 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
               </div>
 
               {detail.messages.length === 0 ? (
-                <p className="p-5 text-sm text-muted-foreground">{copy.detail.emptyComments}</p>
+                <p className="pb-6 text-sm text-muted-foreground">{copy.detail.emptyComments}</p>
               ) : (
                 <div className="divide-y divide-border/70">
                   {detail.messages.map((message) => (
-                    <article key={message.id} className="p-5">
+                    <article key={message.id} className="pb-6 not-first:pt-6">
                       <div className="flex items-center gap-3">
                         {message.author.avatarUrl ? (
                           <img
                             src={message.author.avatarUrl}
                             alt=""
-                            className="h-8 w-8 border border-border/70 bg-secondary object-cover"
+                            className="h-8 w-8 rounded-full bg-secondary object-cover"
                           />
                         ) : (
-                          <span className="flex h-8 w-8 items-center justify-center border border-border/70 bg-secondary text-[10px] text-foreground">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-[10px] text-foreground">
                             {message.author.login.slice(0, 2).toUpperCase()}
                           </span>
                         )}
@@ -434,7 +405,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                 </div>
               )}
 
-              <form onSubmit={submitComment} className="border-t border-border/70 p-5">
+              <form onSubmit={submitComment} className="border-t pt-6">
                 <label className="grid gap-2">
                   <span className="text-sm font-medium text-foreground">{copy.detail.commentLabel}</span>
                   <textarea
@@ -442,7 +413,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                     onChange={(event) => setCommentBody(event.target.value)}
                     placeholder={copy.detail.commentPlaceholder}
                     disabled={!isSignedIn || isCommentSubmitting}
-                    className="min-h-32 resize-y border border-border/70 bg-background/70 px-4 py-3 text-sm leading-7 text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="min-h-32 resize-y feedback-input px-4 py-3 text-sm"
                     maxLength={2000}
                   />
                 </label>
@@ -452,7 +423,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                 )}
 
                 {error && (
-                  <div className="mt-4 border border-border/70 bg-destructive/10 px-4 py-3 text-sm text-destructive-foreground">
+                  <div className="mt-4 border border-border/70 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                     {error}
                   </div>
                 )}
@@ -461,7 +432,7 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                   <button
                     type="submit"
                     disabled={!isSignedIn || isAuthLoading || isCommentSubmitting || !commentBody.trim()}
-                    className="inline-flex h-11 items-center gap-2 bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="n-btn n-btn--ink"
                   >
                     {isCommentSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     {isCommentSubmitting ? copy.detail.commentSubmitting : copy.detail.commentSubmit}
@@ -469,39 +440,11 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                 </div>
               </form>
             </section>
-          </main>
+          </div>
 
-          <aside className="space-y-6">
-            <div className="border border-border/70 bg-card/30 p-5">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label={copy.voteUpAria}
-                  onClick={() => vote(1)}
-                  disabled={isVotePending}
-                  className={`flex h-9 w-9 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                    item.userVote === 1
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border/70 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                  }`}
-                >
-                  <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span className="min-w-10 text-center text-lg font-semibold text-foreground">{item.score}</span>
-                <button
-                  type="button"
-                  aria-label={copy.voteDownAria}
-                  onClick={() => vote(-1)}
-                  disabled={isVotePending}
-                  className={`flex h-9 w-9 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                    item.userVote === -1
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border/70 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                  }`}
-                >
-                  <ThumbsDown className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+          <aside className="feedback-aside">
+            <div>
+              <FeedbackVotes copy={copy} item={item} onVote={vote} pending={isVotePending} />
 
               <dl className="mt-5 grid gap-3 text-sm">
                 <div className="flex justify-between gap-4">
@@ -521,8 +464,8 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
               </dl>
             </div>
 
-            <div className="border border-border/70 bg-card/30 p-5">
-              <h2 className="text-sm font-medium uppercase tracking-[0.22em] text-muted-foreground">
+            <div>
+              <h2 className="feedback-heading">
                 {copy.contributors.title}
               </h2>
               <a
@@ -535,10 +478,10 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
                   <img
                     src={item.author.avatarUrl}
                     alt=""
-                    className="h-10 w-10 border border-border/70 bg-secondary object-cover"
+                    className="h-10 w-10 rounded-full bg-secondary object-cover"
                   />
                 ) : (
-                  <span className="flex h-10 w-10 items-center justify-center border border-border/70 bg-secondary text-xs text-foreground">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-xs text-foreground">
                     {item.author.login.slice(0, 2).toUpperCase()}
                   </span>
                 )}
@@ -549,8 +492,8 @@ export function FeedbackDetailView({ copy, feedbackId }: FeedbackDetailViewProps
               </a>
             </div>
 
-            <div className="border border-border/70 bg-card/30 p-5">
-              <h2 className="inline-flex items-center gap-2 text-sm font-medium uppercase tracking-[0.22em] text-muted-foreground">
+            <div>
+              <h2 className="inline-flex items-center gap-2 feedback-heading">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 GitHub
               </h2>

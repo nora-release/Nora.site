@@ -9,8 +9,6 @@ import {
   Paperclip,
   Plus,
   Search,
-  ThumbsDown,
-  ThumbsUp,
   UserPlus,
   X,
 } from "lucide-react";
@@ -19,37 +17,18 @@ import type { FormEvent } from "react";
 import { upload } from "@vercel/blob/client";
 import { authClient } from "../lib/auth-client";
 import type { FeedbackPageCopy } from "../lib/copy";
+import {
+  FeedbackMeta,
+  FeedbackUnavailable,
+  FeedbackVotes,
+  type FeedbackAuthor,
+  type FeedbackCategory,
+  type FeedbackItem,
+} from "./feedback-item";
 import { MarkdownContent } from "./markdown-content";
 
-type FeedbackCategory = "feature" | "bug";
-type FeedbackStatus = "open" | "promoted" | "closed";
 type CategoryFilter = FeedbackCategory | "all" | "closed";
 type SortMode = "new" | "top" | "trending";
-
-type FeedbackAuthor = {
-  avatarUrl: string;
-  githubId: string;
-  htmlUrl: string;
-  login: string;
-  name: string;
-};
-
-type FeedbackItem = {
-  attachmentCount: number;
-  author: FeedbackAuthor;
-  category: FeedbackCategory;
-  createdAt: string;
-  description: string;
-  downvotes: number;
-  id: string;
-  messageCount: number;
-  score: number;
-  status: FeedbackStatus;
-  title: string;
-  updatedAt: string;
-  upvotes: number;
-  userVote: -1 | 0 | 1;
-};
 
 type FeedbackContributor = FeedbackAuthor & {
   feedbackCount: number;
@@ -190,7 +169,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
   const [canManageAdmins, setCanManageAdmins] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isAdminSubmitting, setIsAdminSubmitting] = useState(false);
-  const [isFeedbackLoading, setIsFeedbackLoading] = useState(true);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingVoteId, setPendingVoteId] = useState<string | null>(null);
@@ -202,7 +181,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
   });
 
   const loadFeedback = async () => {
-    setIsFeedbackLoading(true);
+    setLoadState("loading");
     setError(null);
 
     try {
@@ -219,10 +198,9 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
 
       setItems(data.items ?? []);
       setContributors(data.contributors ?? []);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load feedback.");
-    } finally {
-      setIsFeedbackLoading(false);
+      setLoadState("ready");
+    } catch {
+      setLoadState("failed");
     }
   };
 
@@ -260,21 +238,24 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
 
       if (isDisposed) return;
 
-      setSessionUser((result as { data?: { user?: SessionUser | null } } | null)?.data?.user ?? null);
+      const user = result?.data?.user ?? null;
+      setSessionUser(user);
       setIsAuthLoading(false);
+      if (user) void loadAdmins();
+      else {
+        setAdmins([]);
+        setCanManageAdmins(false);
+      }
     };
 
     const handleAuthChange = () => {
       void loadSession();
       void loadFeedback();
-      void loadAdmins();
     };
 
     window.addEventListener("nora-auth-change", handleAuthChange);
 
-    void loadSession();
-    void loadFeedback();
-    void loadAdmins();
+    handleAuthChange();
 
     return () => {
       isDisposed = true;
@@ -361,6 +342,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
       }
 
       setItems((currentItems) => [data.item, ...currentItems]);
+      setLoadState("ready");
       setContributors(data.contributors ?? contributors);
       setForm({
         category: "feature",
@@ -466,139 +448,109 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
   };
 
   const isSignedIn = Boolean(sessionUser);
+  const showCounts = loadState === "ready" || items.length > 0;
 
   return (
-    <div className="n-wrap pb-24 pt-14 md:pt-20">
-      <header className="border-b border-dashed border-[var(--rule)] pb-10">
-        <p className="n-eyebrow">
-          <b>~</b> / {copy.eyebrow}
-        </p>
-        <h1 className="n-h1 mt-5">{copy.title}</h1>
-        <p className="n-lede mt-5">{copy.intro}</p>
-      </header>
-
-      <section className="grid gap-6 py-8 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={copy.stats.open} value={stats.open} />
-        <Stat label={copy.stats.promoted} value={stats.promoted} />
-        <Stat label={copy.stats.closed} value={stats.closed} />
-        <Stat label={copy.stats.votes} value={stats.votes} />
-      </section>
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-6">
-          <section className="border border-border/70 bg-card/25">
-            <div className="flex flex-col gap-4 border-b border-border/70 p-5">
-              <div>
-                <h2 className="text-xl font-semibold text-foreground">{copy.listTitle}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {visibleItems.length} / {items.length}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsFormOpen(true)}
-                  className="n-btn n-btn--ink !h-10 justify-center"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  {copy.form.open}
-                </button>
-
-                <label className="relative block">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder={copy.searchPlaceholder}
-                    className="h-10 w-full border border-border/70 bg-background/70 pl-9 pr-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/50 sm:w-56"
-                  />
-                </label>
-
-                <div className="flex border border-border/70">
-                  {(["trending", "top", "new"] as SortMode[]).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setSort(mode)}
-                      className={`h-10 px-3 text-sm transition-colors ${
-                        sort === mode ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {copy.sort[mode]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+    <div className="n-wrap feedback">
+      <div className="feedback-overview">
+        <dl>
+          {(["open", "promoted", "closed", "votes"] as const).map((key) => (
+            <div key={key}>
+              <dt>{copy.stats[key]}</dt>
+              <dd>{showCounts ? stats[key] : "—"}</dd>
             </div>
+          ))}
+        </dl>
+        <button type="button" onClick={() => setIsFormOpen(true)} className="n-btn n-btn--ink">
+          <Plus size={18} aria-hidden="true" />
+          {copy.form.open}
+        </button>
+      </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-border/70 p-5">
-              {(["all", "feature", "bug", "closed"] as CategoryFilter[]).map((nextCategory) => (
+      <div className="feedback-layout">
+        <section className="min-w-0" aria-label={copy.listTitle}>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <label className="relative block flex-1">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label={copy.searchPlaceholder}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={copy.searchPlaceholder}
+                className="feedback-input h-11 w-full pl-10 pr-3"
+              />
+            </label>
+            <div className="feedback-options">
+              {(["trending", "top", "new"] as SortMode[]).map((mode) => (
                 <button
-                  key={nextCategory}
+                  key={mode}
                   type="button"
-                  onClick={() => setCategory(nextCategory)}
-                  className={`inline-flex h-9 items-center gap-2 border px-3 text-sm transition-colors ${
-                    category === nextCategory
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border/70 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                  }`}
+                  onClick={() => setSort(mode)}
+                  aria-pressed={sort === mode}
                 >
-                  {nextCategory !== "all" && (
-                    nextCategory === "feature" ? (
-                      <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                    ) : nextCategory === "bug" ? (
-                      <Bug className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    )
-                  )}
-                  {copy.categories[nextCategory]}
+                  {copy.sort[mode]}
                 </button>
               ))}
             </div>
+          </div>
 
-            {error && (
-              <div className="border-b border-border/70 bg-destructive/10 px-5 py-4 text-sm text-destructive-foreground">
-                {error}
-              </div>
-            )}
+          <div className="feedback-filters">
+            {(["all", "feature", "bug", "closed"] as CategoryFilter[]).map((nextCategory) => (
+              <button
+                key={nextCategory}
+                type="button"
+                onClick={() => setCategory(nextCategory)}
+                aria-pressed={category === nextCategory}
+              >
+                {copy.categories[nextCategory]}
+              </button>
+            ))}
+            {showCounts && <span className="ml-auto text-sm tabular-nums">{visibleItems.length} / {items.length}</span>}
+          </div>
 
-            {isFeedbackLoading ? (
-              <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                {copy.loading}
-              </div>
-            ) : visibleItems.length === 0 ? (
-              <div className="min-h-64 p-8">
-                <div className="max-w-md">
-                  <h3 className="text-lg font-medium text-foreground">{copy.empty.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{copy.empty.description}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="divide-y divide-border/70">
-                {visibleItems.map((item) => (
-                  <FeedbackListItem
-                    copy={copy}
-                    item={item}
-                    key={item.id}
-                    onVote={vote}
-                    pendingVoteId={pendingVoteId}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+          {error && (
+            <div className="border-b border-border/70 bg-destructive/10 px-5 py-4 text-sm text-destructive">
+              {error}
+            </div>
+          )}
 
-        <aside className="space-y-6">
+          {loadState === "loading" ? (
+            <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              {copy.loading}
+            </div>
+          ) : loadState === "failed" ? (
+            <FeedbackUnavailable copy={copy} retry={loadFeedback} />
+          ) : visibleItems.length === 0 ? (
+            <div className="grid min-h-64 place-items-center py-9 text-center">
+              <div className="max-w-md">
+                <h3 className="feedback-heading">{copy.empty.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{copy.empty.description}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="divide-y divide-border/70">
+              {visibleItems.map((item) => (
+                <FeedbackListItem
+                  copy={copy}
+                  item={item}
+                  key={item.id}
+                  onVote={vote}
+                  pendingVoteId={pendingVoteId}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <aside className="feedback-aside">
           {canManageAdmins && (
-            <div className="border border-border/70 bg-card/30 p-5">
-              <h2 className="inline-flex items-center gap-2 text-sm font-medium uppercase tracking-[0.22em] text-muted-foreground">
+            <div>
+              <h2 className="inline-flex items-center gap-2 feedback-heading">
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 {copy.detail.adminsTitle}
               </h2>
@@ -612,13 +564,13 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                     onChange={(event) => setAdminLogin(event.target.value)}
                     placeholder={copy.detail.adminInputPlaceholder}
                     disabled={isAdminSubmitting}
-                    className="h-10 border border-border/70 bg-background/70 px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-10 feedback-input px-3 text-sm"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={isAdminSubmitting || !adminLogin.trim()}
-                  className="inline-flex h-10 items-center justify-center gap-2 bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="n-btn n-btn--ink"
                 >
                   {isAdminSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -655,8 +607,8 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
             </div>
           )}
 
-          <div className="border border-border/70 bg-card/30 p-5">
-            <h2 className="text-sm font-medium uppercase tracking-[0.22em] text-muted-foreground">
+          <div>
+            <h2 className="feedback-heading">
               {copy.contributors.title}
             </h2>
 
@@ -676,10 +628,10 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                       <img
                         src={contributor.avatarUrl}
                         alt=""
-                        className="h-9 w-9 border border-border/70 bg-secondary object-cover"
+                        className="h-9 w-9 rounded-full bg-secondary object-cover"
                       />
                     ) : (
-                      <span className="flex h-9 w-9 items-center justify-center border border-border/70 bg-secondary text-xs text-foreground">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-xs text-foreground">
                         {contributor.login.slice(0, 2).toUpperCase()}
                       </span>
                     )}
@@ -694,8 +646,8 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
             )}
           </div>
 
-          <div className="border border-border/70 bg-card/30 p-5">
-            <h2 className="text-sm font-medium uppercase tracking-[0.22em] text-muted-foreground">
+          <div>
+            <h2 className="feedback-heading">
               {copy.activityTitle}
             </h2>
             <div className="mt-5 space-y-3 text-sm text-muted-foreground">
@@ -704,14 +656,14 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                   <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
                   {copy.sort.trending}
                 </span>
-                <span>{items.length}</span>
+                <span>{showCounts ? items.length : "—"}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2">
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                   {copy.stats.votes}
                 </span>
-                <span>{stats.votes}</span>
+                <span>{showCounts ? stats.votes : "—"}</span>
               </div>
             </div>
           </div>
@@ -719,7 +671,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
       </div>
 
       {isFormOpen && (
-        <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-black/70 px-4 py-20 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-[#05152ac7] px-4 py-8 backdrop-blur-sm md:py-16">
           <button
             type="button"
             className="absolute inset-0"
@@ -729,11 +681,12 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
 
           <form
             onSubmit={submitFeedback}
-            className="relative z-10 w-full max-w-2xl border border-border/70 bg-background p-5 shadow-[0_24px_90px_rgba(0,0,0,0.55)] md:p-6"
+            aria-label={copy.form.title}
+            className="relative z-10 w-full max-w-2xl rounded-xl border bg-background p-5 shadow-2xl md:p-8"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-semibold text-foreground">{copy.form.title}</h2>
+                <h2 className="feedback-heading">{copy.form.title}</h2>
                 {!isSignedIn && (
                   <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                     {copy.auth.signInRequired}
@@ -744,14 +697,14 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center border border-border/70 text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-muted-foreground transition-colors hover:border-foreground/50 hover:text-foreground"
                 aria-label={copy.form.close}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-5 flex w-fit border border-border/70">
+            <div className="feedback-options mt-5 w-fit">
               {(["feature", "bug"] as FeedbackCategory[]).map((nextCategory) => {
                 const Icon = nextCategory === "feature" ? Lightbulb : Bug;
                 const isSelected = form.category === nextCategory;
@@ -761,9 +714,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                     key={nextCategory}
                     type="button"
                     onClick={() => setForm((currentForm) => ({ ...currentForm, category: nextCategory }))}
-                    className={`inline-flex h-10 items-center gap-2 px-3 text-sm transition-colors ${
-                      isSelected ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    aria-pressed={isSelected}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     {copy.categories[nextCategory]}
@@ -780,7 +731,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                   onChange={(event) => setForm((currentForm) => ({ ...currentForm, title: event.target.value }))}
                   placeholder={copy.form.titlePlaceholder}
                   disabled={!isSignedIn || isSubmitting}
-                  className="h-12 border border-border/70 bg-background/70 px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-12 feedback-input px-4 text-base"
                   maxLength={120}
                   required
                 />
@@ -798,7 +749,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                   }
                   placeholder={copy.form.descriptionPlaceholder}
                   disabled={!isSignedIn || isSubmitting}
-                  className="min-h-36 resize-y border border-border/70 bg-background/70 px-4 py-3 text-base leading-7 text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-36 resize-y feedback-input px-4 py-3 text-base"
                   maxLength={2000}
                 />
               </label>
@@ -806,7 +757,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
               <div className="grid gap-2">
                 <span className="text-sm font-medium text-foreground">{copy.form.attachmentsLabel}</span>
                 <label
-                  className={`flex min-h-20 cursor-pointer flex-col justify-center gap-2 border border-dashed border-border/80 bg-background/50 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground ${
+                  className={`flex min-h-20 cursor-pointer flex-col justify-center gap-2 rounded-md border border-dashed bg-secondary/50 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground ${
                     !isSignedIn || isSubmitting ? "pointer-events-none opacity-60" : ""
                   }`}
                 >
@@ -832,7 +783,7 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
                     {attachments.map((attachment, attachmentIndex) => (
                       <div
                         key={`${attachment.name}-${attachment.size}-${attachmentIndex}`}
-                        className="flex items-center justify-between gap-3 border border-border/70 bg-card/30 px-3 py-2 text-sm"
+                        className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2 text-sm"
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-foreground">{attachment.name}</span>
@@ -861,19 +812,19 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
               </div>
 
               {error && (
-                <div className="border border-border/70 bg-destructive/10 px-4 py-3 text-sm text-destructive-foreground">
+                <div className="border border-border/70 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                   {error}
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="text-sm text-muted-foreground">
                   {isSignedIn ? sessionUser?.name || sessionUser?.email : copy.signInPanel.title}
                 </p>
                 <button
                   type="submit"
                   disabled={!isSignedIn || isAuthLoading || isSubmitting}
-                  className="inline-flex h-11 items-center gap-2 bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="n-btn n-btn--ink"
                 >
                   {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   {isSubmitting ? copy.form.submitting : copy.form.submit}
@@ -883,15 +834,6 @@ export function FeedbackBoard({ copy }: FeedbackBoardProps) {
           </form>
         </div>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="border border-border/70 bg-card/30 p-5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-3 text-3xl font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -907,56 +849,22 @@ function FeedbackListItem({
   onVote: (item: FeedbackItem, nextValue: -1 | 1) => Promise<void>;
   pendingVoteId: string | null;
 }) {
-  const Icon = item.category === "feature" ? Lightbulb : Bug;
   const isVotePending = pendingVoteId === item.id;
   const detailHref = `/feedback/${item.id}`;
 
   return (
-    <article className="grid gap-5 p-5 md:grid-cols-[4rem_minmax(0,1fr)]">
-      <div className="flex items-center gap-2 md:flex-col">
-        <button
-          type="button"
-          aria-label={copy.voteUpAria}
-          onClick={() => onVote(item, 1)}
-          disabled={isVotePending}
-          className={`flex h-9 w-9 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-            item.userVote === 1
-              ? "border-foreground bg-foreground text-background"
-              : "border-border/70 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-          }`}
-        >
-          <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <span className="min-w-8 text-center text-base font-semibold text-foreground">{item.score}</span>
-        <button
-          type="button"
-          aria-label={copy.voteDownAria}
-          onClick={() => onVote(item, -1)}
-          disabled={isVotePending}
-          className={`flex h-9 w-9 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-            item.userVote === -1
-              ? "border-foreground bg-foreground text-background"
-              : "border-border/70 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-          }`}
-        >
-          <ThumbsDown className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
+    <article className="grid gap-4 py-7 md:grid-cols-[2.5rem_minmax(0,1fr)] md:gap-6">
+      <FeedbackVotes
+        copy={copy}
+        item={item}
+        onVote={(value) => onVote(item, value)}
+        pending={isVotePending}
+        vertical
+      />
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-7 items-center gap-2 border border-border/70 px-2 text-xs text-muted-foreground">
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            {copy.categories[item.category]}
-          </span>
-          <span className="inline-flex h-7 items-center border border-border/70 px-2 text-xs text-muted-foreground">
-            {copy.status[item.status]}
-          </span>
-          <span className="text-xs text-muted-foreground">{formatDate(item.updatedAt)}</span>
-        </div>
-
-        <h3 className="mt-4 text-xl font-semibold leading-tight text-foreground">
-          <a href={detailHref} className="transition-colors hover:text-muted-foreground">
+        <FeedbackMeta copy={copy} item={item} date={formatDate(item.updatedAt)} />
+        <h3 className="mt-2.5 text-xl font-medium leading-tight tracking-tight">
+          <a href={detailHref} className="transition-colors hover:text-accent">
             {item.title}
           </a>
         </h3>
@@ -975,10 +883,10 @@ function FeedbackListItem({
               <img
                 src={item.author.avatarUrl}
                 alt=""
-                className="h-6 w-6 border border-border/70 bg-secondary object-cover"
+                className="h-6 w-6 rounded-full bg-secondary object-cover"
               />
             ) : (
-              <span className="flex h-6 w-6 items-center justify-center border border-border/70 bg-secondary text-[10px] text-foreground">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-[10px] text-foreground">
                 {item.author.login.slice(0, 2).toUpperCase()}
               </span>
             )}
