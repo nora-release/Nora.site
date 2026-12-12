@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { HomeCopy } from "../../lib/copy";
 import AccentTitle from "./accent-title.astro";
 import AppDemo from "./app-demo.astro";
+import { generator } from "./paint";
 
 interface Props {
   copy: HomeCopy["app"];
@@ -10,14 +11,51 @@ interface Props {
 
 const { copy } = Astro.props;
 const scenes = ["projects", "changes", "model"];
+
+// Keep the same grains as a step opens. The rail repeats without stretching.
+const random = generator();
+const dot = (x: number, y: number) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+const spine = Array.from({ length: 44 }, (_, i) =>
+  dot(12 + (random() - 0.5) * 1.3, 0.8 + i * 1.45 + (random() - 0.5) * 0.42)
+).join("");
+const scatter = Array.from({ length: 64 }, (_, i) =>
+  dot(12 + (i % 2 ? 1 : -1) * (1 + random() ** 2 * 2.6), i + random())
+).join("");
+
+// A golden-angle spiral fills each small disc without a regular grid.
+const marker = Array.from({ length: 62 }, (_, i) => {
+  const angle = i * 2.4;
+  const r = Math.sqrt(i) * 0.76 + (random() - 0.5) * 0.5;
+  return dot(Math.cos(angle) * r, Math.sin(angle) * r);
+});
 ---
 
 <section id="app" class="home-section home-wrap">
   <AccentTitle title={copy.title} />
   <div class="story">
     <nav aria-label="App walkthrough">
+      <svg width="0" height="0" aria-hidden="true">
+        <defs>
+          <pattern id="story-grain" patternUnits="userSpaceOnUse" width="24" height="64"
+            stroke="var(--accent-ink)" stroke-linecap="round">
+            <path d={spine} stroke-width="1.4" />
+            <path d={scatter} stroke-width="1.05" opacity=".68" />
+          </pattern>
+          <g id="story-marker" stroke="currentColor" stroke-linecap="round">
+            <path d={marker.filter((_, i) => i % 3 !== 0).join("")} stroke-width="1.42" />
+            <path d={marker.filter((_, i) => i % 3 === 0).join("")} stroke-width="1.13" opacity=".8" />
+          </g>
+        </defs>
+      </svg>
       {copy.items.map((item, i) => (
         <a href={`#${scenes[i]}`} aria-current={i === 0 ? "step" : undefined}>
+          <svg class="rail" aria-hidden="true" width="24" height="100%">
+            <rect width="100%" height="100%" fill="url(#story-grain)" />
+            <g class="marker">
+              <circle r="10" fill="var(--paper)" />
+              <use href="#story-marker" />
+            </g>
+          </svg>
           <span class="number">0{i + 1}</span>
           <span class="name">{item.title}</span>
           <span class="description"><span>{item.body}</span></span>
@@ -116,35 +154,39 @@ const scenes = ["projects", "changes", "model"];
   }
 
   nav a {
+    --step-padding: clamp(1rem, 1.5vw, 1.6rem);
     display: block;
     position: relative;
-    border-left: 1px solid var(--rule);
     color: var(--muted-foreground);
-    padding: clamp(1rem, 1.5vw, 1.6rem) 0 clamp(1rem, 1.5vw, 1.6rem) clamp(1.4rem, 2.4vw, 2.6rem);
+    padding: var(--step-padding) 0 var(--step-padding) calc(1px + clamp(1.4rem, 2.4vw, 2.6rem));
   }
 
   nav a[aria-current], nav a:hover {
     color: var(--ink);
   }
 
-  nav a[aria-current] {
-    border-color: var(--accent-ink);
-  }
-
-  nav a::before {
-    content: "";
+  .rail {
     position: absolute;
-    left: -0.31rem;
-    width: 0.6rem;
-    height: 0.6rem;
-    margin-top: 0.3em;
-    border-radius: 50%;
-    background: var(--rule);
-    box-shadow: 0 0 0 4px var(--paper);
+    left: -12px;
+    top: 0;
+    pointer-events: none;
   }
 
-  nav a[aria-current]::before {
-    background: #e35c47;
+  .rail rect {
+    opacity: 0.28;
+  }
+
+  .marker {
+    transform: translate(12px, calc(var(--step-padding) + 0.6em));
+    color: color-mix(in srgb, var(--accent-ink) 40%, var(--paper));
+  }
+
+  nav a[aria-current] .rail rect {
+    opacity: 1;
+  }
+
+  nav a[aria-current] .marker {
+    color: #f05d42;
   }
 
   .number {
@@ -242,9 +284,8 @@ const scenes = ["projects", "changes", "model"];
     .description {
       transition: grid-template-rows 0.42s, margin 0.42s;
     }
-    nav a {
-      transition: border-color 0.3s, color 0.3s;
-    }
+    nav a, .marker { transition: color 0.3s; }
+    .rail rect { transition: opacity 0.3s; }
   }
 
   @media (max-width: 52rem), (max-height: 36rem), (scripting: none) {
